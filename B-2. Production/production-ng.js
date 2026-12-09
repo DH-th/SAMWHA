@@ -2,6 +2,7 @@
 'use strict';
 (()=>{
  const $=id=>document.getElementById(id),base=`https://${TUNNEL}/api/production/events`;
+ $('ng-stats-link').href='ng-stats.html?'+new URLSearchParams({line:LINE,process:PROC});
  const key='production-ng-pending:'+LINE+':'+PROC;
  let types=[],model=null,pending=null,busy=false,editing=false,chosen=false;
  try{pending=JSON.parse(sessionStorage.getItem(key)||'null');}catch{}
@@ -15,7 +16,6 @@
  function message(e){return e.name==='AbortError'?'หมดเวลา / Timeout · Retry Save':e.message;}
  function clock(){
   const now=new Date(),hour=Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Bangkok',hour:'2-digit',hourCycle:'h23'}).format(now));
-  $('ng-clock').textContent=now.toLocaleString('en-GB',{timeZone:'Asia/Bangkok',hour12:false});
   $('ng-shift').textContent=hour>=8&&hour<20?'DAY':'NIGHT';$('ng-line').textContent=LINE+' · '+PROC;
  }
  function paint(){
@@ -31,7 +31,7 @@
   const rows=await api(`/ng?line=${encodeURIComponent(LINE)}&process=${encodeURIComponent(PROC)}`);
   $('ng-records').replaceChildren(...rows.map(r=>{const row=document.createElement('div');row.className='ng-record';
    const title=document.createElement('b');title.textContent=r.model+' · '+r.type_name;
-   const detail=document.createElement('small');detail.textContent=new Date(r.created).toLocaleString('en-GB',{timeZone:'Asia/Bangkok',hour12:false})+' · '+r.shift;row.append(title,detail);return row;}));
+   const detail=document.createElement('small');detail.textContent=new Date(r.created).toLocaleString('en-GB',{timeZone:'Asia/Bangkok',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})+' · '+r.shift;row.append(title,detail);return row;}));
  }
  async function open(){
   $('ng-panel').hidden=false;$('ng-error').textContent='';clock();paint();
@@ -80,5 +80,6 @@
  };
  $('ng-close').onclick=()=>$('ng-settings').close();
  $('ng-add-form').onsubmit=e=>{e.preventDefault();edit({id:newId,name:$('ng-new-name').value,action:'save'});};
+ if(new URLSearchParams(location.search).get('entry')==='ng')document.querySelector('[data-entry="ng"]').click();
  setInterval(()=>{if(!$('ng-panel').hidden)clock();},1000);
 })();
