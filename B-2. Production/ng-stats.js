@@ -10,7 +10,7 @@
   if(!elements.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=keys.length;td.textContent='ไม่มีข้อมูล / No records';tr.append(td);elements.push(tr);}$ (id).replaceChildren(...elements);
  }
  function records(){
-  const rows=result?.records||[];table('records',rows.slice(page*100,(page+1)*100).map(r=>({...r,stamp:new Date(r.created).toLocaleString('en-GB',{timeZone:'Asia/Bangkok',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})})),['prod_date','stamp','shift','line','process','model','type_name']);
+  const rows=result?.records||[];table('records',rows.slice(page*100,(page+1)*100).map(r=>({...r,stamp:new Date(r.created).toLocaleString('en-GB',{timeZone:'Asia/Bangkok',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})})),['prod_date','stamp','shift','line','process','model','type_name','remark']);
   $('record-page').textContent=rows.length?`${page*100+1}–${Math.min((page+1)*100,rows.length)} / ${rows.length}`:'0';$('prev').disabled=page===0;$('next').disabled=(page+1)*100>=rows.length;
  }
  function options(id,items){const selected=$(id).value;$(id).replaceChildren(new Option('All',''),...items.map(t=>new Option(t.name,t.id)));if(selected&&!items.some(t=>t.id===selected))$(id).add(new Option(selected,selected));$(id).value=selected;}

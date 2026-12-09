@@ -8,7 +8,7 @@
 <title>생산 입력</title>
 <link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css"/>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;700&display=swap" rel="stylesheet">
-<script src="lang.js"></script><link rel="stylesheet" href="production-events.css?v=20261209-ng-order-7"><script src="production-events-input.js?v=20261209-ng-order-7" defer></script><script src="production-ng.js?v=20261209-ng-order-7" defer></script>
+<script src="lang.js"></script><link rel="stylesheet" href="production-events.css?v=20261209-ng-remark-8"><script src="production-events-input.js?v=20261209-ng-remark-8" defer></script><script src="production-ng.js?v=20261209-ng-remark-8" defer></script>
 <script>
 window.LANG='EN';
 const productionTranslate=window.t;
@@ -247,6 +247,7 @@ html,body{background:var(--bg);color:var(--text);min-height:100vh;max-width:480p
 <label>รุ่น / Model<button id="ng-model" type="button">Select Plant &amp; Model ›</button></label>
 <div class="ng-heading"><label for="ng-type">ของเสีย / NG</label><button id="ng-edit" type="button">แก้ไข / Edit</button></div>
 <select id="ng-type" required></select>
+<label for="ng-remark" class="ng-remark-label">หมายเหตุ / Remark · ไม่บังคับ / Optional</label><textarea id="ng-remark" maxlength="1000" rows="2"></textarea>
 <p id="ng-error" role="alert"></p><button id="ng-save" type="submit">บันทึก / Save</button>
 </form>
 <details id="ng-history"><summary>ประวัติ / History</summary><div id="ng-records"></div></details>

@@ -4,7 +4,7 @@
  const $=id=>document.getElementById(id),base=`https://${TUNNEL}/api/production/events`;
  $('ng-stats-link').href='ng-stats.html?'+new URLSearchParams({line:LINE,process:PROC});
  const key='production-ng-pending:'+LINE+':'+PROC;
- let types=[],model=null,pending=null,busy=false,editing=false,chosen=false;
+ let types=[],model=null,pending=null,busy=false,editing=false,chosen=false,openVersion=0;
  try{pending=JSON.parse(sessionStorage.getItem(key)||'null');}catch{}
  async function api(path,body){
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);
@@ -24,6 +24,8 @@
   if(pending&&!types.some(t=>t.id===pending.typeId))$('ng-type').add(new Option('NG · Pending',pending.typeId));
   $('ng-type').value=selected;
   $('ng-model').textContent=pending?.model||model?.modelName||'เลือกโรงงานและรุ่น / Select Plant & Model ›';
+  if(pending)$('ng-remark').value=pending.remark||'';
+  $('ng-remark').disabled=busy||!!pending;
   $('ng-type').disabled=busy||!!pending;$('ng-model').disabled=busy||!!pending;$('ng-edit').disabled=busy||!!pending;
   $('ng-save').disabled=busy||(!pending&&!types.length);$('ng-save').textContent=pending?'ลองอีกครั้ง / Retry Save':'บันทึก / Save';
  }
@@ -31,11 +33,13 @@
   const rows=await api(`/ng?line=${encodeURIComponent(LINE)}&process=${encodeURIComponent(PROC)}`);
   $('ng-records').replaceChildren(...rows.map(r=>{const row=document.createElement('div');row.className='ng-record';
    const title=document.createElement('b');title.textContent=r.model+' · '+r.type_name;
-   const detail=document.createElement('small');detail.textContent=new Date(r.created).toLocaleString('en-GB',{timeZone:'Asia/Bangkok',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})+' · '+r.shift;row.append(title,detail);return row;}));
+   const detail=document.createElement('small');detail.textContent=new Date(r.created).toLocaleString('en-GB',{timeZone:'Asia/Bangkok',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})+' · '+r.shift;row.append(title,detail);if(r.remark){const note=document.createElement('p');note.className='ng-remark-text';note.textContent=r.remark;row.append(note);}return row;}));
  }
  async function open(){
+  const version=++openVersion;chosen=false;if(!pending)model=null;
   $('ng-panel').hidden=false;$('ng-error').textContent='';clock();paint();
   const results=await Promise.allSettled([api('/ng-types'),api(`/state?line=${encodeURIComponent(LINE)}&process=${encodeURIComponent(PROC)}`),history()]);
+  if(version!==openVersion)return;
   if(results[0].status==='fulfilled')types=results[0].value;
   if(results[1].status==='fulfilled'&&!chosen)model=results[1].value.currentModel||null;
   const failed=results.find(r=>r.status==='rejected');if(failed)$('ng-error').textContent=message(failed.reason);
@@ -49,12 +53,12 @@
   if(!pending){
    if(!model?.modelName){$('ng-error').textContent='เลือกรุ่น / Select Model';return;}
    if(!$('ng-type').value){$('ng-error').textContent='เลือก NG / Select NG';return;}
-   pending={id:crypto.randomUUID(),line:LINE,process:PROC,model:model.modelName,typeId:$('ng-type').value};
+   pending={id:crypto.randomUUID(),line:LINE,process:PROC,model:model.modelName,typeId:$('ng-type').value,remark:$('ng-remark').value.trim()};
    try{sessionStorage.setItem(key,JSON.stringify(pending));}catch{}
   }
   busy=true;paint();$('entry-back').disabled=true;
   let saved=false;
-  try{await api('/ng',pending);pending=null;sessionStorage.removeItem(key);$('ng-type').value='';saved=true;toast('บันทึกแล้ว / Saved');}
+  try{await api('/ng',pending);pending=null;sessionStorage.removeItem(key);$('ng-type').value='';$('ng-remark').value='';saved=true;toast('บันทึกแล้ว / Saved');}
   catch(e){if(e.status===400||e.status===409){pending=null;sessionStorage.removeItem(key);}$('ng-error').textContent=message(e)+' · ลองอีกครั้ง / Retry Save';}
   finally{busy=false;$('entry-back').disabled=false;paint();}
   if(saved)try{await history();}catch(e){$('ng-error').textContent='บันทึกแล้ว / Saved · History: '+message(e);}
