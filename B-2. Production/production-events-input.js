@@ -32,7 +32,21 @@
   $('target-model-options').innerHTML=(p?.models||[]).map(m=>`<option value="${esc(m.name)}">`).join('');
   if(!currentDirty&&!retryBody)$('event-current-model').value=state.currentModel?.modelName||'';
  }
+ function minuteButtons(){
+  const input=$('event-minutes'),locked=posting||!!retryBody||input.disabled;
+  $('minutes-up').disabled=locked||input.valueAsNumber>=1440;
+  $('minutes-down').disabled=locked||input.valueAsNumber<=1;
+ }
+ for(const [id,step] of [['minutes-up',1],['minutes-down',-1]])$(id).onclick=()=>{
+  if(posting||retryBody||$('event-minutes').disabled)return;
+  const input=$('event-minutes');
+  if(!Number.isFinite(input.valueAsNumber))input.value='1';
+  else{input.stepUp(step);input.value=String(Math.max(1,Math.min(1440,input.valueAsNumber)));}
+  minuteButtons();
+ };
+ $('event-minutes').oninput=minuteButtons;
  function paint(){
+  minuteButtons();
   const active=state.active;
   modelOptions();
   $('event-status').textContent=active?`กำลังเปลี่ยนรุ่น / Model Change · ${active.fromModel||'—'} → ${active.toModel||'—'}\n${time(active.start)} → กำลังดำเนินการ / In progress`:'';
@@ -56,6 +70,7 @@
   $('event-title').textContent=mode==='stop'?'หยุดไลน์ / Line Stop':'เปลี่ยนรุ่น / Model Change';$('event-start-label').hidden=mode!=='changeover';$('event-start').required=mode==='changeover';$('event-minutes-label').hidden=mode!=='stop';$('event-minutes').required=mode==='stop';
   $('event-target-fields').hidden=mode!=='changeover';$('event-target-model').required=$('event-target-plant').required=mode==='changeover';
   if(mode==='changeover'&&!retryBody)$('event-start').value=localInput();
+  if(mode==='stop'&&!retryBody&&!$('event-minutes').value)$('event-minutes').value='1';
   if(retryBody&&retryBody.kind===mode){$('event-start').value=retryBody.start?new Date(Date.parse(retryBody.start)+7*3600000).toISOString().slice(0,16):localInput();$('event-minutes').value=retryBody.minutes||'';$('event-remark').value=retryBody.remark;$('event-current-model').value=retryBody.fromModel||'';$('event-target-model').value=retryBody.toModel||'';}
   for(const id of ['event-start','event-minutes','event-remark','event-current-model','event-target-model','event-target-plant'])$(id).disabled=!!retryBody;
   if(retryBody&&retryBody.kind!==mode&&mode!=='menu'&&mode!=='production'){error('Retry the pending '+retryBody.kind+' entry first.');$('event-save').disabled=true;return;}
