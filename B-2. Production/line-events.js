@@ -1,0 +1,34 @@
+'use strict';
+(()=>{
+ const $=id=>document.getElementById(id),API='https://server.samhwa.cloud/api/production/events';
+ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const fmt=v=>Number.isFinite(v)?v.toLocaleString('ko-KR',{maximumFractionDigits:1}):'—';
+ const stamp=v=>v?new Date(v).toLocaleString('en-GB',{timeZone:'Asia/Bangkok',hour12:false}):'진행 중';
+ const prodDate=()=>new Date(Date.now()-3600000).toISOString().slice(0,10);
+ let result=null,generation=0;
+ function clear(){result=null;$('export-events').disabled=true;for(const id of ['change-count','change-time','stop-count','stop-time','active-count'])$(id).textContent='—';for(const id of ['line-totals','day-totals','event-records'])$(id).replaceChildren();}
+ function message(text,bad=false){$('event-message').textContent=text;$('event-message').className=bad?'error':'';}
+ async function load(){
+  const mine=++generation;clear();$('load-events').disabled=true;message('조회 중…');
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),30000);
+  try{
+   const query=new URLSearchParams({start:$('start').value,end:$('end').value,line:$('line').value.trim(),process:$('process').value});
+   const response=await fetch(API+'?'+query,{cache:'no-store',signal:controller.signal});const data=await response.json();if(!response.ok)throw new Error(data.error||`HTTP ${response.status}`);if(mine!==generation)return;result=data;
+   const s=data.summary;$('change-count').textContent=fmt(s.changeovers);$('change-time').textContent=fmt(s.changeMinutes);$('stop-count').textContent=fmt(s.stops);$('stop-time').textContent=fmt(s.stopMinutes);$('active-count').textContent=fmt(s.active);
+   $('line-totals').innerHTML=data.lines.sort((a,b)=>a.line.localeCompare(b.line,undefined,{numeric:true})||a.process.localeCompare(b.process)).map(r=>`<tr><td>${esc(r.line)}</td><td>${esc(r.process)}</td>${[r.changeovers,r.changeMinutes,r.changeovers?r.changeMinutes/r.changeovers:null,r.stops,r.stopMinutes,r.active].map(v=>`<td>${fmt(v)}</td>`).join('')}</tr>`).join('')||'<tr><td colspan="8">기록 없음</td></tr>';
+   $('day-totals').innerHTML=data.days.map(r=>`<tr><td>${esc(r.date)}</td><td>${fmt(r.changeMinutes)}</td><td>${fmt(r.stopMinutes)}</td></tr>`).join('')||'<tr><td colspan="3">기록 없음</td></tr>';
+   $('event-records').innerHTML=data.events.map(r=>`<tr><td>${r.kind==='stop'?'Line Stop':'Model Change'}</td><td>${esc(r.line)}</td><td>${esc(r.process)}</td><td>${stamp(r.start)}</td><td>${stamp(r.end)}</td><td>${fmt(r.minutes)}</td><td>${r.end?fmt(r.rangeMinutes):'—'}</td><td>${esc(r.model||'—')}</td><td>${esc(r.remark)}</td></tr>`).join('')||'<tr><td colspan="9">기록 없음</td></tr>';
+   if(!$('line').value)$('event-lines').innerHTML=[...new Set(data.lines.map(r=>r.line))].map(line=>`<option value="${esc(line)}">`).join('');
+   $('export-events').disabled=!data.events.length;message(`${data.events.length}개 기록 · 서버 조회 완료`);
+  }catch(e){if(mine===generation){clear();message(e.name==='AbortError'?'조회 시간 초과':e.message,true);}}
+  finally{clearTimeout(timer);if(mine===generation)$('load-events').disabled=false;}
+ }
+ for(const id of ['start','end','line','process'])$(id).onchange=()=>{generation++;clear();$('load-events').disabled=false;message('조건 변경 · 조회를 눌러주세요.');};
+ $('today').onclick=()=>{$('start').value=$('end').value=prodDate();load();};$('month').onclick=()=>{$('end').value=prodDate();$('start').value=prodDate().slice(0,7)+'-01';load();};$('load-events').onclick=load;
+ $('export-events').onclick=()=>{
+  if(!result)return;const rows=[['Type','Line','Process','Start Bangkok','End Bangkok','Minutes','Minutes in range','Model','Remark'],...result.events.map(r=>[r.kind,r.line,r.process,stamp(r.start),stamp(r.end),r.minutes??'',r.end?r.rangeMinutes:'',r.model||'',r.remark])];
+  const cell=v=>'"'+String(v??'').replace(/^[=+@\-\t\r]/,"'$&").replace(/"/g,'""')+'"';
+  const url=URL.createObjectURL(new Blob(['\uFEFF'+rows.map(r=>r.map(cell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download=`line-events_${$('start').value}_${$('end').value}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ };
+ $('start').value=$('end').value=prodDate();load();
+})();

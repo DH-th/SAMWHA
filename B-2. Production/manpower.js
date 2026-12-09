@@ -4,6 +4,10 @@
   const $ = id => document.getElementById(id);
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const fmt = n => Number(n).toLocaleString('ko-KR');
+  const natural=(a,b)=>String(a||'').localeCompare(String(b||''),undefined,{numeric:true,sensitivity:'base'});
+  const order=(a,b)=>natural(a.department,b.department)||(({DAY:0,NIGHT:1}[a.shift]??2)-({DAY:0,NIGHT:1}[b.shift]??2))||natural(a.label,b.label);
+  const recorded=(g,k)=>g[k+'Recorded']??!(g.pending>0&&g.present+g.absent===0);
+  const countText=(g,k)=>['present','absent'].includes(k)&&!recorded(g,k)?'—':fmt(g[k]);
   const kindName = k => k === 'direct' ? '직접' : k === 'indirect' ? '간접' : '미지정';
   const dateTime = v => new Date(v).toLocaleString('ko-KR', {timeZone:'Asia/Bangkok'});
   const date = new Intl.DateTimeFormat('en-CA', {timeZone:'Asia/Bangkok', year:'numeric', month:'2-digit', day:'2-digit'}).format(new Date());
@@ -95,9 +99,9 @@
     if (mine !== version) return;
     discovered = result;
     const selectedDepartment=$('mapping-department').value;
-    $('mapping-department').innerHTML='<option value="">전체 부서</option>'+Object.keys(result.departments).sort().map(d=>`<option value="${esc(d)}">${esc(d)}</option>`).join('');
+    $('mapping-department').innerHTML='<option value="">전체 부서</option>'+Object.keys(result.departments).sort(natural).map(d=>`<option value="${esc(d)}">${esc(d)}</option>`).join('');
     if(result.departments[selectedDepartment])$('mapping-department').value=selectedDepartment;
-    $('department-checks').innerHTML = Object.keys(result.departments).map((dept,i)=> {
+    $('department-checks').innerHTML = Object.keys(result.departments).sort(natural).map((dept,i)=> {
       mappings[dept] ||= {include:false};
       return `<label><input type="checkbox" data-dept="${i}" ${mappings[dept].include?'checked':''}>${esc(dept)} <span class="subtle">${result.departments[dept]}</span></label>`;
     }).join('') || '<p class="empty">이 날짜의 부서가 없습니다. 날짜와 열 설정을 확인하세요.</p>';
@@ -105,7 +109,7 @@
   }
   function renderMappings() {
     if (!discovered) return;
-    $('mapping-rows').innerHTML = discovered.items.map((item,i)=>({item,i})).sort((a,b)=>a.item.department.localeCompare(b.item.department)||String(a.item.shift||a.item.shifts?.[0]||'').localeCompare(String(b.item.shift||b.item.shifts?.[0]||''))||a.item.label.localeCompare(b.item.label,undefined,{numeric:true})).map(({item,i})=> {
+    $('mapping-rows').innerHTML = discovered.items.map((item,i)=>({item,i})).sort((a,b)=>order({...a.item,shift:a.item.shift||a.item.shifts?.[0]},{...b.item,shift:b.item.shift||b.item.shifts?.[0]})).map(({item,i})=> {
       items[item.key] ||= structuredClone(items[item.legacyKey] || {kind:'', line:''});
       const m = items[item.key];
       if (!visibleItem(item)) return '';
@@ -143,7 +147,7 @@
   $('department-checks').onchange = e => {
     const i = e.target.dataset.dept;
     if (i === undefined) return;
-    mappings[Object.keys(discovered.departments)[Number(i)]].include = e.target.checked;
+    mappings[Object.keys(discovered.departments).sort(natural)[Number(i)]].include = e.target.checked;
     invalidate(); renderMappings();rememberSettings();
   };
   function selectAll(include) { if (!discovered) return; for (const dept of Object.keys(discovered.departments)) mappings[dept].include = include; $('department-checks').querySelectorAll('input').forEach(e=>e.checked=include); invalidate(); renderMappings();rememberSettings(); }
@@ -160,9 +164,9 @@
     preview = {report:result, config:c, batch, request};
     $('preview-result').hidden = false;
     const t = result.totals;
-    $('preview-message').textContent = `${c.sourceDate} · ${result.groups.length}개 항목 · Total ${fmt(t.total)} / 출근 ${fmt(t.present)} / 미출근 ${fmt(t.absent)} / 미확인 ${fmt(t.pending)}명. 오류 ${result.errorCount}건 · 빈 행·미선택·합계 등 ${result.ignoredRows}행 제외.`;
+    $('preview-message').textContent = `${c.sourceDate} · ${result.groups.length}개 항목 · Total ${fmt(t.total)} / 출근 ${countText(t,'present')} / 미출근 ${countText(t,'absent')} / 미확인 ${fmt(t.pending)}명. 오류 ${result.errorCount}건 · 빈 행·미선택·합계 등 ${result.ignoredRows}행 제외.`;
     $('preview-errors').innerHTML = result.errors.map(e=>`<p>${e.row}행 · ${esc(e.department)}: ${esc(e.error)}</p>`).join('');
-    $('preview-rows').innerHTML = result.groups.map(g=>`<tr><td>${esc(g.department)} / ${esc(g.label)}</td><td>${esc(g.shift)}</td><td>${kindName(g.kind)}</td>${['total','present','absent','pending'].map(k=>`<td class="num">${fmt(g[k])}</td>`).join('')}</tr>`).join('') || '<tr><td colspan="7" class="empty">선택된 자료가 없습니다.</td></tr>';
+    $('preview-rows').innerHTML = result.groups.slice().sort(order).map(g=>`<tr><td>${esc(g.department)} / ${esc(g.label)}</td><td>${esc(g.shift)}</td><td>${kindName(g.kind)}</td>${['total','present','absent','pending'].map(k=>`<td class="num">${countText(g,k)}</td>`).join('')}</tr>`).join('') || '<tr><td colspan="7" class="empty">선택된 자료가 없습니다.</td></tr>';
     $('preview-shifts').innerHTML=shiftRows(result.groups);
     $('save-date').textContent = `저장 날짜: ${c.sourceDate}`;
     $('save').disabled = result.errorCount > 0 || !result.groups.length;
@@ -209,6 +213,9 @@
   function sum(groups) {
     const t = {total:0,present:0,absent:0,pending:0,direct:0,indirect:0,directPresent:0,indirectPresent:0,reasons:{}};
     for (const g of groups) { for (const k of ['total','present','absent','pending']) t[k] += g[k]; t[g.kind] += g.total; t[g.kind+'Present'] += g.present; for (const [r,n] of Object.entries(g.reasons)) t.reasons[r] = (t.reasons[r] || 0)+n; }
+    for(const k of ['present','absent'])t[k+'Recorded']=groups.some(g=>recorded(g,k));
+    const confirmed=groups.filter(g=>recorded(g,'present')&&recorded(g,'absent')&&!g.attendanceMissing);
+    t.ratePresent=confirmed.reduce((n,g)=>n+g.present,0);t.rateAbsent=confirmed.reduce((n,g)=>n+g.absent,0);
     return t;
   }
   function displayGroup(g){
@@ -216,36 +223,36 @@
     return {...g,displayName:'displayName' in choice?(choice.displayName||g.label):(g.displayName||g.label),line:'line' in choice?choice.line:g.line};
   }
   function filtered(g) { return (!$('department-filter').value || g.department===$('department-filter').value) && (!$('kind-filter').value || g.kind===$('kind-filter').value) && (!$('shift-filter').value || g.shift===$('shift-filter').value); }
-  const rate = t => t.present+t.absent ? (100*t.present/(t.present+t.absent)).toFixed(1)+'%' : '—';
+  const rate = t => t.ratePresent+t.rateAbsent ? (100*t.ratePresent/(t.ratePresent+t.rateAbsent)).toFixed(1)+'%' : '—';
   const empty = (cols,message) => `<tr><td colspan="${cols}" class="empty">${message}</td></tr>`;
   function shifts(groups){return [...new Set(groups.map(g=>g.shift))].sort((a,b)=>a.localeCompare(b));}
-  function shiftRows(groups){return groups.length?['TOTAL','DAY','NIGHT',...shifts(groups).filter(s=>s!=='DAY'&&s!=='NIGHT')].map(shift=>{const t=sum(shift==='TOTAL'?groups:groups.filter(g=>g.shift===shift));return `<tr><th>${esc(shift)}</th>${['total','direct','indirect','present','absent','pending'].map(k=>`<td class="num">${fmt(t[k])}</td>`).join('')}</tr>`;}).join(''):empty(7,'선택 자료가 없습니다.');}
+  function shiftRows(groups){return groups.length?['TOTAL','DAY','NIGHT',...shifts(groups).filter(s=>s!=='DAY'&&s!=='NIGHT')].map(shift=>{const t=sum(shift==='TOTAL'?groups:groups.filter(g=>g.shift===shift));return `<tr><th>${esc(shift)}</th>${['total','direct','indirect','present','absent','pending'].map(k=>`<td class="num">${countText(t,k)}</td>`).join('')}</tr>`;}).join(''):empty(7,'선택 자료가 없습니다.');}
   function render() {
-    const records = days.map(d=>({...d,groups:d.groups.map(displayGroup).filter(filtered)}));
+    const records = days.map(d=>({...d,groups:d.groups.map(displayGroup).filter(filtered).sort(order)}));
     const groups = records.flatMap(d=>d.groups), t = sum(groups);
     const hasData = available && groups.length > 0;
     for(const shift of ['DAY','NIGHT']){
       const s=sum(groups.filter(g=>g.shift===shift));
       $('count-'+shift.toLowerCase()).textContent=hasData?fmt(s.total):'—';
-      $('note-'+shift.toLowerCase()).textContent=hasData?`직접 ${fmt(s.direct)} · 간접 ${fmt(s.indirect)} · 출근 ${fmt(s.present)}`:'저장 자료를 조회하세요';
+      $('note-'+shift.toLowerCase()).textContent=hasData?`직접 ${fmt(s.direct)} · 간접 ${fmt(s.indirect)} · 출근 ${countText(s,'present')}`:'저장 자료를 조회하세요';
     }
-    for (const k of ['total','present','absent','pending','direct','indirect']) $(k).textContent = hasData ? fmt(t[k]) : '—';
+    for (const k of ['total','present','absent','pending','direct','indirect']) $(k).textContent = hasData ? countText(t,k) : '—';
     $('total-note').textContent = hasData ? `${records.filter(d=>d.groups.length).length}일 · ${records.length>1?'기간 합계 (명·일)':'명'}` : '선택 조건의 저장 자료가 없습니다';
     $('rate').textContent = hasData ? `출근율 ${rate(t)} · 출결 확인 ${fmt(t.present+t.absent)}명` : '확인 인원 기준 출근율';
-    for (const kind of ['direct','indirect']) $(kind+'-present').textContent = hasData ? `출근 ${fmt(t[kind+'Present'])}` : '';
+    for (const kind of ['direct','indirect']) $(kind+'-present').textContent = hasData ? `출근 ${groups.some(g=>g.kind===kind&&recorded(g,'present'))?fmt(t[kind+'Present']):'—'}` : '';
     $('unmapped').textContent = hasData ? `라인 매칭 대기 ${groups.filter(g=>!g.line).length}개 항목` : '라인 매칭 대기 —';
     $('export').disabled = !hasData;
     $('shift-rows').innerHTML=shiftRows(groups);
     const message = !available ? '서버 자료를 조회하지 못했습니다.' : '선택 조건의 저장 자료가 없습니다. Excel을 업로드해 주세요.';
     const byDepartment = new Map();
     for (const g of groups) { const key=JSON.stringify([g.department,g.shift]);if (!byDepartment.has(key)) byDepartment.set(key,[]); byDepartment.get(key).push(g); }
-    $('department-rows').innerHTML = hasData ? [...byDepartment].sort(([a],[b])=>a.localeCompare(b,undefined,{numeric:true})).map(([name, values])=> {
+    $('department-rows').innerHTML = hasData ? [...byDepartment].sort(([,a],[,b])=>order(a[0],b[0])).map(([name, values])=> {
       const s = sum(values);
-      return `<tr><td>${esc(values[0].department)}</td><td>${esc(values[0].shift)}</td>${['total','direct','indirect','present','absent','pending'].map(k=>`<td class="num">${fmt(s[k])}</td>`).join('')}<td class="num">${rate(s)}</td></tr>`;
+      return `<tr><td>${esc(values[0].department)}</td><td>${esc(values[0].shift)}</td>${['total','direct','indirect','present','absent','pending'].map(k=>`<td class="num">${countText(s,k)}</td>`).join('')}<td class="num">${rate(s)}</td></tr>`;
     }).join('') : empty(9,message);
     $('daily-rows').innerHTML = hasData ? records.filter(d=>d.groups.length).map(d=>shifts(d.groups).map(shift=> {
       const s=sum(d.groups.filter(g=>g.shift===shift));
-      return `<tr><td><button class="text-button" data-date="${esc(d.date)}">${esc(d.date)}</button></td><td>${esc(shift)}</td>${['total','direct','indirect','present','absent','pending'].map(k=>`<td class="num">${fmt(s[k])}</td>`).join('')}<td class="num">${rate(s)}</td><td><button class="text-button" data-history="${esc(d.date)}">v${d.revision} 이력</button><small>${esc(dateTime(d.savedAt))}</small></td></tr>`;
+      return `<tr><td><button class="text-button" data-date="${esc(d.date)}">${esc(d.date)}</button></td><td>${esc(shift)}</td>${['total','direct','indirect','present','absent','pending'].map(k=>`<td class="num">${countText(s,k)}</td>`).join('')}<td class="num">${rate(s)}</td><td><button class="text-button" data-history="${esc(d.date)}">v${d.revision} 이력</button><small>${esc(dateTime(d.savedAt))}</small></td></tr>`;
     }).join('')).join('') : empty(10,message);
     const max = Math.max(1,...records.map(d=>sum(d.groups).total));
     $('daily-chart').innerHTML = hasData ? records.filter(d=>d.groups.length).slice().reverse().map(d=> {
@@ -259,8 +266,8 @@
   }
   function renderDetails(records,message) {
     $('detail-date').textContent = selectedDate || '전체 날짜';
-    const list = records.filter(d=>!selectedDate || d.date===selectedDate).flatMap(d=>d.groups.map(g=>({...g,date:d.date})));
-    $('detail-rows').innerHTML = list.length ? list.map(g=>`<tr><td>${esc(g.date)}</td><td>${esc(g.department)}</td><td>${esc(g.displayName||g.label)}${g.displayName&&g.displayName!==g.label?`<small>${esc(g.label)}</small>`:''}</td><td>${g.line?esc(g.line):'<span class="subtle">매칭 대기</span>'}</td><td>${esc(g.shift)}</td><td>${kindName(g.kind)}</td>${['total','present','absent','pending'].map(k=>`<td class="num">${fmt(g[k])}</td>`).join('')}<td class="reason-text">${Object.entries(g.reasons).filter(([,n])=>n>0).map(([r,n])=>`${esc(r)} ${fmt(n)}`).join(' · ') || '—'}</td></tr>`).join('') : empty(11,message);
+    const list = records.filter(d=>!selectedDate || d.date===selectedDate).flatMap(d=>d.groups.map(g=>({...g,date:d.date}))).sort((a,b)=>order(a,b)||natural(b.date,a.date));
+    $('detail-rows').innerHTML = list.length ? list.map(g=>`<tr><td>${esc(g.date)}</td><td>${esc(g.department)}</td><td>${esc(g.displayName||g.label)}${g.displayName&&g.displayName!==g.label?`<small>${esc(g.label)}</small>`:''}</td><td>${g.line?esc(g.line):'<span class="subtle">매칭 대기</span>'}</td><td>${esc(g.shift)}</td><td>${kindName(g.kind)}</td>${['total','present','absent','pending'].map(k=>`<td class="num">${countText(g,k)}</td>`).join('')}<td class="reason-text">${Object.entries(g.reasons).filter(([,n])=>n>0).map(([r,n])=>`${esc(r)} ${fmt(n)}`).join(' · ') || '—'}</td></tr>`).join('') : empty(11,message);
   }
   async function load() {
     const mine = ++loadId; loading=true; available=false; $('refresh').disabled=true; $('export').disabled=true;
@@ -297,7 +304,7 @@
   $('export').onclick=()=> {
     if (!available || loading) return;
     const rows=[['날짜','부서','원본 항목','표시 이름','생산성 라인','교대','구분','Total','출근','미출근','미확인','미출근 사유','원본 파일','저장 버전']];
-    for (const d of days) for (const g of d.groups.map(displayGroup).filter(filtered)) rows.push([d.date,g.department,g.label,g.displayName||g.label,g.line,g.shift,kindName(g.kind),g.total,g.present,g.absent,g.pending,Object.entries(g.reasons).filter(([,n])=>n).map(([r,n])=>`${r}: ${n}`).join(' / '),d.filename,d.revision]);
+    for (const d of days) for (const g of d.groups.map(displayGroup).filter(filtered)) rows.push([d.date,g.department,g.label,g.displayName||g.label,g.line,g.shift,kindName(g.kind),g.total,recorded(g,'present')?g.present:'',recorded(g,'absent')?g.absent:'',g.pending,Object.entries(g.reasons).filter(([,n])=>n).map(([r,n])=>`${r}: ${n}`).join(' / '),d.filename,d.revision]);
     const safe=v=>{let s=String(v??'');if (/^[=+@\-\t\r]/.test(s)) s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};
     const blob=new Blob(['\uFEFF'+rows.map(r=>r.map(safe).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});
     const a=document.createElement('a'), url=URL.createObjectURL(blob);a.href=url;a.download=`manpower_${$('start').value}_${$('end').value}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
