@@ -8,7 +8,7 @@
 <title>생산 입력</title>
 <link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css"/>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;700&display=swap" rel="stylesheet">
-<script src="lang.js"></script><link rel="stylesheet" href="production-events.css?v=20261209-minutes-3"><script src="production-events-input.js?v=20261209-minutes-3" defer></script>
+<script src="lang.js"></script><link rel="stylesheet" href="production-events.css?v=20261209-ng-5"><script src="production-events-input.js?v=20261209-ng-5" defer></script><script src="production-ng.js?v=20261209-ng-5" defer></script>
 <script>
 window.LANG='EN';
 const productionTranslate=window.t;
@@ -236,10 +236,22 @@ html,body{background:var(--bg);color:var(--text);min-height:100vh;max-width:480p
 
 <div id="event-status" role="status"></div>
 <div id="event-error" role="alert" hidden></div>
-<div id="entry-menu"><button data-entry="production"><b>01</b><span>Production<small>บันทึกยอดผลิต</small></span></button><button data-entry="changeover"><b>02</b><span>Model Change<small>เริ่มเปลี่ยนรุ่น</small></span></button><button data-entry="stop"><b>03</b><span>Line Stop<small>เวลาหยุด · หมายเหตุ</small></span></button></div>
+<div id="entry-menu"><button data-entry="production"><b>01</b><span>Production<small>บันทึกยอดผลิต</small></span></button><button data-entry="changeover"><b>02</b><span>Model Change<small>เริ่มเปลี่ยนรุ่น</small></span></button><button data-entry="stop"><b>03</b><span>Line Stop<small>เวลาหยุด · หมายเหตุ</small></span></button><button data-entry="ng"><b>04</b><span>NG(SCARP)<small>ของเสีย</small></span></button></div>
 <button id="entry-back" hidden>← เมนู / Menu</button>
 <div id="pending-production" hidden><span>Pending entry · Retry the same record</span><button id="retry-production" onclick="submit()">Retry Save</button></div>
-<section id="event-panel" hidden><form id="event-form"><h2 id="event-title"></h2><label>รุ่นปัจจุบัน / Current Model<input id="event-current-model" maxlength="200" required list="current-model-options" autocomplete="off"><datalist id="current-model-options"></datalist></label><div id="event-target-fields"><label>โรงงาน / Plant<select id="event-target-plant"></select></label><label>รุ่นที่จะเริ่ม / Start Model<input id="event-target-model" maxlength="200" list="target-model-options" autocomplete="off"><datalist id="target-model-options"></datalist></label></div><label id="event-start-label">เวลาเริ่ม / Start · Bangkok<input id="event-start" type="datetime-local" required></label><div id="event-minutes-label"><label for="event-minutes">เวลาหยุด (นาที) / Stop · Minutes</label><div class="minute-stepper"><input id="event-minutes" type="number" inputmode="numeric" min="1" max="1440" step="1"><div class="minute-arrows"><button id="minutes-up" type="button" aria-label="เพิ่ม 1 นาที / Add 1 minute">▲</button><button id="minutes-down" type="button" aria-label="ลด 1 นาที / Subtract 1 minute">▼</button></div></div></div><label>หมายเหตุ / Remark<textarea id="event-remark" maxlength="1000" rows="3"></textarea></label><p id="event-active"></p><button id="event-save" type="submit">บันทึก / Save</button></form></section>
+<section id="event-panel" hidden><form id="event-form"><h2 id="event-title"></h2><label>รุ่นปัจจุบัน / Current Model<input id="event-current-model" maxlength="200" required list="current-model-options" autocomplete="off"><datalist id="current-model-options"></datalist></label><div id="event-target-fields"><label>รุ่นที่จะเริ่ม / Start Model</label><button id="event-target-pick" class="start-model-picker" type="button" aria-haspopup="dialog"><span class="mb-left"><span class="mb-plant" id="event-target-plant-name">Plant</span><span class="mb-model empty" id="event-target-model-name">เลือกโรงงานและรุ่น / Select Plant &amp; Model</span></span><span class="mb-arrow">›</span></button></div><label id="event-start-label">เวลาเริ่ม / Start · Bangkok<input id="event-start" type="datetime-local" required></label><div id="event-minutes-label"><label for="event-minutes">เวลาหยุด (นาที) / Stop · Minutes</label><div class="minute-stepper"><input id="event-minutes" type="number" inputmode="numeric" min="1" max="1440" step="1"><div class="minute-arrows"><button id="minutes-up" type="button" aria-label="เพิ่ม 1 นาที / Add 1 minute">▲</button><button id="minutes-down" type="button" aria-label="ลด 1 นาที / Subtract 1 minute">▼</button></div></div></div><label>หมายเหตุ / Remark<textarea id="event-remark" maxlength="1000" rows="3"></textarea></label><p id="event-active"></p><button id="event-save" type="submit">บันทึก / Save</button></form></section>
+<section id="ng-panel" hidden>
+<form id="ng-form">
+<h2>NG(SCARP)</h2>
+<div class="ng-meta"><span id="ng-clock"></span><b id="ng-shift"></b><b id="ng-line"></b></div>
+<label>รุ่น / Model<button id="ng-model" type="button">Select Plant &amp; Model ›</button></label>
+<div class="ng-heading"><label for="ng-type">ของเสีย / NG</label><button id="ng-edit" type="button">แก้ไข / Edit</button></div>
+<select id="ng-type" required></select>
+<p id="ng-error" role="alert"></p><button id="ng-save" type="submit">บันทึก / Save</button>
+</form>
+<details id="ng-history"><summary>ประวัติ / History</summary><div id="ng-records"></div></details>
+</section>
+<dialog id="ng-settings"><div class="ng-heading"><h2>NG List</h2><button id="ng-close" type="button">✕</button></div><form id="ng-add-form"><input id="ng-new-name" maxlength="100" placeholder="NG" required><button type="submit">เพิ่ม / Add</button></form><p id="ng-settings-error" role="alert"></p><div id="ng-list"></div></dialog>
 <!-- 생산 요약: S1 | S2 각 칸 -->
 <div class="summary">
   <div class="sum-cell">
@@ -503,14 +515,17 @@ function cancelEdit(){
 
 /* ── 모델 시트 (2단계: Plant → 모델) ── */
 let sheetStep='plant', sheetPlant=null;
-function openSheet(){
+let modelPickHandler=null, sheetSelectedModel=null;
+function openSheet(onPick=null,selectedModel=null){
+  modelPickHandler=typeof onPick==='function'?onPick:null;
+  sheetSelectedModel=modelPickHandler?selectedModel:selModel;
   sheetStep='plant';sheetPlant=null;
   document.getElementById('model-search').value='';
   renderSheet();
   document.getElementById('sheet-bg').classList.add('open');
   setTimeout(()=>document.getElementById('model-search').focus(),300);
 }
-function closeSheet(){document.getElementById('sheet-bg').classList.remove('open');}
+function closeSheet(){document.getElementById('sheet-bg').classList.remove('open');modelPickHandler=null;sheetSelectedModel=null;}
 function onSheetBg(e){if(e.target===document.getElementById('sheet-bg'))closeSheet();}
 function sheetBack(){
   sheetStep='plant';sheetPlant=null;
@@ -518,17 +533,10 @@ function sheetBack(){
   renderSheet();
 }
 function confirmDirectInput(){
-  window.ProductionEventsUI?.selected();
   const pid=document.getElementById('direct-plant-sel')?.value;
   const name=document.getElementById('direct-model-inp')?.value.trim();
   if(!pid||!name)return;
-  selPlant=plants.find(pl=>pl.id===pid);
-  selModel={id:'_direct_',name};
-  if(selPlant&&selModel.name){
-    document.getElementById('mb-plant').textContent=selPlant.name;
-    const mEl=document.getElementById('mb-model');mEl.textContent=selModel.name;mEl.className='mb-model';
-  }
-  closeSheet();renderQty();
+  acceptPickedModel(plants.find(pl=>pl.id===pid),{id:'_direct_',name});
 }
 function renderSheet(){
   const body=document.getElementById('sheet-body');
@@ -590,7 +598,7 @@ function renderAllModelSearch(q){
     html+=`<div class="plant-label">${pl.name}</div>`;
     matched.forEach(m=>{
       const isFav=!!favs[`${pl.id}:${m.id}`];
-      html+=`<div class="model-opt${selModel?.id===m.id?' selected':''}" onclick="pickModel('${pl.id}','${m.id}')">
+      html+=`<div class="model-opt${sheetSelectedModel?.id===m.id?' selected':''}" onclick="pickModel('${pl.id}','${m.id}')">
         <div class="model-dot"></div>
         <div class="model-opt-name">${m.name}</div>
         ${m.capa>0?`<span class="model-capa">${m.capa}/h</span>`:''}
@@ -607,7 +615,7 @@ function renderModelList(pl, q){
   const favs=getFavs();
   const mkRow=(m)=>{
     const isFav=!!favs[`${pl.id}:${m.id}`];
-    return`<div class="model-opt${selModel?.id===m.id?' selected':''}" onclick="pickModel('${pl.id}','${m.id}')">
+    return`<div class="model-opt${sheetSelectedModel?.id===m.id?' selected':''}" onclick="pickModel('${pl.id}','${m.id}')">
         <div class="model-dot"></div>
         <div class="model-opt-name">${m.name}</div>
         ${m.capa>0?`<span class="model-capa">${m.capa}/h</span>`:''}
@@ -629,9 +637,14 @@ function pickPlant(pid){
   sheetStep='model';renderSheet();
 }
 function pickModel(pid,mid){
+  const plant=plants.find(pl=>pl.id===pid);
+  acceptPickedModel(plant,plant?.models?.find(m=>m.id===mid));
+}
+function acceptPickedModel(plant,model){
+  if(!plant||!model)return;
+  if(modelPickHandler){modelPickHandler(plant,model);closeSheet();return;}
   window.ProductionEventsUI?.selected();
-  selPlant=plants.find(pl=>pl.id===pid);
-  selModel=selPlant?.models?.find(m=>m.id===mid);
+  selPlant=plant;selModel=model;
   if(selPlant&&selModel){
     localStorage.setItem(LS_KEY,JSON.stringify({plantId:selPlant.id,modelId:selModel.id}));
     document.getElementById('mb-plant').textContent=selPlant.name;

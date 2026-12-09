@@ -2,7 +2,7 @@
 (()=>{
  const $=id=>document.getElementById(id),API=`https://${TUNNEL}/api/production/events`;
  let state={active:null,currentModel:null},mode='menu',userSelected=false,requestNumber=0,posting=false;
- let currentDirty=false;
+ let currentDirty=false,targetSelection=null;
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const pendingKey='line-event-pending:'+LINE+':'+PROC;
  let retryBody=null;try{retryBody=JSON.parse(sessionStorage.getItem(pendingKey)||'null');}catch{}
@@ -24,12 +24,11 @@
   renderQty();
  }
  function modelOptions(){
-  const selected=$('event-target-plant').value||retryBody?.targetModel?.plantId||state.currentModel?.plantId||'';
-  $('event-target-plant').innerHTML='<option value="">เลือกโรงงาน / Plant</option>'+plants.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
-  $('event-target-plant').value=selected;
-  const p=plants.find(p=>p.id===$('event-target-plant').value);
   $('current-model-options').innerHTML=[...new Set(plants.flatMap(p=>(p.models||[]).map(m=>m.name)))].map(m=>`<option value="${esc(m)}">`).join('');
-  $('target-model-options').innerHTML=(p?.models||[]).map(m=>`<option value="${esc(m.name)}">`).join('');
+  $('event-target-plant-name').textContent=targetSelection?.plantName||'Plant';
+  $('event-target-model-name').textContent=targetSelection?.modelName||'เลือกโรงงานและรุ่น / Select Plant & Model';
+  $('event-target-model-name').className='mb-model'+(targetSelection?'':' empty');
+  $('event-target-pick').disabled=posting||!!retryBody;
   if(!currentDirty&&!retryBody)$('event-current-model').value=state.currentModel?.modelName||'';
  }
  function minuteButtons(){
@@ -68,18 +67,24 @@
   mode=next;document.body.dataset.entryMode=mode;$('entry-menu').hidden=mode!=='menu';$('entry-back').hidden=mode==='menu';$('event-panel').hidden=!['changeover','stop'].includes(mode);error('');
   currentDirty=false;
   $('event-title').textContent=mode==='stop'?'หยุดไลน์ / Line Stop':'เปลี่ยนรุ่น / Model Change';$('event-start-label').hidden=mode!=='changeover';$('event-start').required=mode==='changeover';$('event-minutes-label').hidden=mode!=='stop';$('event-minutes').required=mode==='stop';
-  $('event-target-fields').hidden=mode!=='changeover';$('event-target-model').required=$('event-target-plant').required=mode==='changeover';
+  $('event-target-fields').hidden=mode!=='changeover';
   if(mode==='changeover'&&!retryBody)$('event-start').value=localInput();
   if(mode==='stop'&&!retryBody&&!$('event-minutes').value)$('event-minutes').value='1';
-  if(retryBody&&retryBody.kind===mode){$('event-start').value=retryBody.start?new Date(Date.parse(retryBody.start)+7*3600000).toISOString().slice(0,16):localInput();$('event-minutes').value=retryBody.minutes||'';$('event-remark').value=retryBody.remark;$('event-current-model').value=retryBody.fromModel||'';$('event-target-model').value=retryBody.toModel||'';}
-  for(const id of ['event-start','event-minutes','event-remark','event-current-model','event-target-model','event-target-plant'])$(id).disabled=!!retryBody;
+  if(retryBody&&retryBody.kind===mode){$('event-start').value=retryBody.start?new Date(Date.parse(retryBody.start)+7*3600000).toISOString().slice(0,16):localInput();$('event-minutes').value=retryBody.minutes||'';$('event-remark').value=retryBody.remark;$('event-current-model').value=retryBody.fromModel||'';targetSelection=retryBody.targetModel?{...retryBody.targetModel,modelName:retryBody.toModel}:null;}
+  for(const id of ['event-start','event-minutes','event-remark','event-current-model','event-target-pick'])$(id).disabled=!!retryBody;
   if(retryBody&&retryBody.kind!==mode&&mode!=='menu'&&mode!=='production'){error('Retry the pending '+retryBody.kind+' entry first.');$('event-save').disabled=true;return;}
   paint();refresh(mode==='production');
  }
  $('entry-menu').onclick=e=>{const b=e.target.closest('[data-entry]');if(b)show(b.dataset.entry);};$('entry-back').onclick=()=>{if(!posting)show('menu');};
  $('recommended-model').onclick=()=>{userSelected=true;applyModel();};
  $('event-current-model').oninput=()=>{currentDirty=true;};
- $('event-target-plant').onchange=()=>{$('event-target-model').value='';modelOptions();};
+ $('event-target-pick').onclick=()=>{
+  if(posting||retryBody)return;
+  openSheet((plant,model)=>{
+   targetSelection={plantId:plant.id,plantName:plant.name,modelId:model.id,modelName:model.name};
+   modelOptions();
+  },targetSelection?{id:targetSelection.modelId,name:targetSelection.modelName}:null);
+ };
  $('event-form').onsubmit=async e=>{
   e.preventDefault();if(posting||!['changeover','stop'].includes(mode))return;
   if(retryBody&&retryBody.kind!==mode)return;
@@ -87,20 +92,18 @@
    const body={id:crypto.randomUUID(),line:LINE,process:PROC,kind:mode,remark:$('event-remark').value.trim(),fromModel:$('event-current-model').value.trim()};
    if(!body.fromModel){error('ระบุรุ่นปัจจุบัน / Enter current model');return;}
    if(mode==='changeover'){
-    const p=plants.find(p=>p.id===$('event-target-plant').value),name=$('event-target-model').value.trim();
-    if(!p||!name){error('เลือกโรงงานและรุ่นที่จะเริ่ม / Select Plant and Start Model');return;}
-    const m=p.models?.find(m=>m.name.toUpperCase()===name.toUpperCase());
-    body.toModel=m?.name||name;body.targetModel={plantId:p.id,plantName:p.name,modelId:m?.id||'_direct_',modelName:body.toModel};
+    if(!targetSelection?.plantId||!targetSelection?.modelName){error('เลือกโรงงานและรุ่นที่จะเริ่ม / Select Plant and Start Model');return;}
+    body.toModel=targetSelection.modelName;body.targetModel={...targetSelection};
    }
    if(mode==='changeover'){const value=new Date($('event-start').value+':00+07:00');if(!Number.isFinite(value.getTime())){error('Enter start time');return;}body.start=value.toISOString();}
    else body.minutes=Number($('event-minutes').value);
    retryBody=body;try{sessionStorage.setItem(pendingKey,JSON.stringify(body));}catch{}
   }
   posting=true;paint();error('');
-  try{await api('/'+mode,retryBody);clearRetry();$('event-remark').value='';$('event-minutes').value='';$('event-target-model').value='';userSelected=false;await refresh(false);show('menu');toast('บันทึกแล้ว / Saved');}
+  try{await api('/'+mode,retryBody);clearRetry();$('event-remark').value='';$('event-minutes').value='';targetSelection=null;userSelected=false;await refresh(false);show('menu');toast('บันทึกแล้ว / Saved');}
   catch(e){
    if(e.status===400||e.status===409){clearRetry();await refresh(false);}
-   error('ตรวจสอบข้อมูล / Check: '+e.message+' · ลองอีกครั้ง / Retry Save');for(const id of ['event-start','event-minutes','event-remark','event-current-model','event-target-model','event-target-plant'])$(id).disabled=!!retryBody;
+   error('ตรวจสอบข้อมูล / Check: '+e.message+' · ลองอีกครั้ง / Retry Save');for(const id of ['event-start','event-minutes','event-remark','event-current-model','event-target-pick'])$(id).disabled=!!retryBody;
   }
   finally{posting=false;paint();}
  };
