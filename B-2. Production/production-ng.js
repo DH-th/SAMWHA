@@ -60,10 +60,15 @@
   if(saved)try{await history();}catch(e){$('ng-error').textContent='บันทึกแล้ว / Saved · History: '+message(e);}
  };
  function list(){
-  $('ng-list').replaceChildren(...types.map(t=>{
+  $('ng-list').replaceChildren(...types.map((t,index)=>{
    const row=document.createElement('div');row.className='ng-list-row';const input=document.createElement('input');input.value=t.name;input.maxLength=100;input.setAttribute('aria-label','NG');
    const save=document.createElement('button');save.textContent='บันทึก / Save';save.type='button';save.onclick=()=>edit({id:t.id,name:input.value,action:'save'});
-   const remove=document.createElement('button');remove.textContent='ลบ / Delete';remove.type='button';remove.onclick=()=>{if(confirm('ลบ / Delete: '+t.name+'?'))edit({id:t.id,action:'delete'});};row.append(input,save,remove);return row;
+   const remove=document.createElement('button');remove.textContent='ลบ / Delete';remove.type='button';remove.onclick=()=>{if(confirm('ลบ / Delete: '+t.name+'?'))edit({id:t.id,action:'delete'});};const moves=document.createElement('div');moves.className='ng-order';
+   for(const [label,offset,direction] of [['▲',-1,'before'],['▼',1,'after']]){
+    const button=document.createElement('button');button.type='button';button.textContent=label;button.dataset.edge=String(index+offset<0||index+offset>=types.length);button.disabled=button.dataset.edge==='true';button.setAttribute('aria-label',offset<0?'ขึ้น / Move up':'ลง / Move down');
+    button.onclick=()=>{const target=types[index+offset];if(target)edit({id:t.id,action:'move',targetId:target.id,direction});};moves.append(button);
+   }
+   row.append(input,moves,save,remove);return row;
   }));
  }
  async function edit(body){
@@ -71,7 +76,7 @@
   $('ng-settings').querySelectorAll('button,input').forEach(e=>e.disabled=true);
   try{types=await api('/ng-types',body);if(body.id===newId)$('ng-new-name').value='';newId=crypto.randomUUID();list();paint();}
   catch(e){$('ng-settings-error').textContent=message(e);}
-  finally{editing=false;$('ng-settings').querySelectorAll('button,input').forEach(e=>e.disabled=false);}
+  finally{editing=false;$('ng-settings').querySelectorAll('button,input').forEach(e=>e.disabled=e.dataset.edge==='true');}
  }
  let newId=crypto.randomUUID();
  $('ng-edit').onclick=async()=>{
