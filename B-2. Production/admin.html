@@ -868,28 +868,27 @@ function renderProdRecords(){
   </tr></thead><tbody>`+sorted.map(r=>`<tr data-id="${r.id}" style="border-bottom:1px solid var(--border)">
     <td style="padding:5px 8px;font-weight:700;white-space:nowrap">${r.line||''}</td>
     <td style="padding:5px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:0" title="${(r.modelName||'').replace(/"/g,'&quot;')}">${r.modelName||''}</td>
-    <td style="padding:5px 8px"><select class="txt rc-proc" style="width:60px;padding:4px">
-      <option value="S1"${r.process==='S1'?' selected':''}>S1</option>
-      <option value="S2"${r.process==='S2'?' selected':''}>S2</option></select></td>
-    <td style="padding:5px 8px"><select class="txt rc-slot" style="width:140px;padding:4px">${slotOpts(r.slot)}</select></td>
-    <td style="padding:5px 8px"><select class="txt rc-shift" style="width:80px;padding:4px">
+    <td style="padding:5px 8px">${r.process||''}</td>
+    <td style="padding:5px 8px"><select class="txt rc-slot" style="width:140px;padding:4px" ${r.process==='S2'?'disabled':''}>${slotOpts(r.slot)}</select></td>
+    <td style="padding:5px 8px"><select class="txt rc-shift" style="width:80px;padding:4px" ${r.process==='S2'?'disabled':''}>
       <option value="day"${r.shift==='day'?' selected':''}>Day</option>
       <option value="night"${r.shift==='night'?' selected':''}>Night</option></select></td>
-    <td style="padding:5px 8px"><input type="number" class="txt rc-qty" value="${r.qty||0}" min="0" style="width:70px;padding:4px"></td>
-    <td style="padding:5px 8px"><input type="date" class="txt rc-pdate" value="${r.prodDate||recDate}" style="width:140px;padding:4px"></td>
-    <td style="padding:5px 8px;white-space:nowrap">
+    <td style="padding:5px 8px"><input type="number" class="txt rc-qty" value="${r.qty||0}" min="0" style="width:70px;padding:4px" ${r.process==='S2'?'disabled':''}></td>
+    <td style="padding:5px 8px"><input type="date" class="txt rc-pdate" value="${r.prodDate||recDate}" style="width:140px;padding:4px" ${r.process==='S2'?'disabled':''}></td>
+    <td style="padding:5px 8px;white-space:nowrap">${r.process==='S2'?'Scan data · Read only':`
       <button class="add-btn" style="padding:5px 9px" onclick="saveRec('${r.id}')">💾</button>
-      <button class="add-btn" style="padding:5px 9px;background:var(--red-bg,#fee);color:var(--red,#dc2626)" onclick="delRec('${r.id}')">🗑</button>
+      <button class="add-btn" style="padding:5px 9px;background:var(--red-bg,#fee);color:var(--red,#dc2626)" onclick="delRec('${r.id}')">🗑</button>`}
     </td></tr>`).join('')+`</tbody>`;
 }
 function saveRec(id){
   const orig=prodRecs.find(r=>r.id===id);if(!orig)return;
+  if(orig.process!=='S1')return;
   const tr=document.querySelector(`#rec-tbl tr[data-id="${id}"]`);if(!tr)return;
   const qty=parseInt(tr.querySelector('.rc-qty').value)||0;
   const newDate=tr.querySelector('.rc-pdate').value||orig.prodDate;
   const slot=tr.querySelector('.rc-slot').value;
   const shift=tr.querySelector('.rc-shift').value;
-  const process=tr.querySelector('.rc-proc').value;
+  const process='S1';
   const upd=Object.assign({},orig,{qty,prodDate:newDate,slot,shift,process});
   const oldDate=orig.prodDate||recDate;
   if(newDate!==oldDate){
@@ -903,6 +902,7 @@ function saveRec(id){
   toast(t('recSaved'));
 }
 function delRec(id){
+  if(prodRecs.find(r=>r.id===id)?.process!=='S1')return;
   if(!confirm(t('recDelConfirm')))return;
   const orig=prodRecs.find(r=>r.id===id);
   ws.send(JSON.stringify({type:'DELETE_PRODUCTION',id,prodDate:(orig&&orig.prodDate)||recDate}));

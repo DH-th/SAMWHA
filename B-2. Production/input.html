@@ -8,7 +8,8 @@
 <title>생산 입력</title>
 <link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css"/>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;700&display=swap" rel="stylesheet">
-<script src="lang.js"></script><link rel="stylesheet" href="production-events.css?v=20261210-ng-process-10"><script src="production-events-input.js?v=20261210-ng-process-10" defer></script><script src="production-ng.js?v=20261210-ng-process-10" defer></script>
+<style>body.scan-only .summary,body.scan-only .model-bar,body.scan-only #recommended-model,body.scan-only #production-start-required,body.scan-only #model-change-complete,body.scan-only .qty-section,body.scan-only .records-section,body.scan-only .submit-wrap,body.scan-only #pending-production{display:none!important}</style>
+<script src="lang.js"></script><link rel="stylesheet" href="production-events.css?v=20261210-ng-process-10"><script src="production-events-input.js?v=20261210-s1-model-edit" defer></script><script src="production-ng.js?v=20261210-ng-process-10" defer></script>
 <script>
 window.LANG='EN';
 const productionTranslate=window.t;
@@ -392,6 +393,10 @@ function togglePlantFav(e,pid){
 
 const params=new URLSearchParams(location.search);
 const LINE=params.get('line')||'', PROC=params.get('process')||'';
+if(PROC==='S2'){
+  document.body.classList.add('scan-only');
+  document.querySelectorAll('#entry-menu [data-entry]:not([data-entry="ng"])').forEach(button=>button.remove());
+}
 document.getElementById('hb-line').textContent=LINE||'—';
 document.getElementById('hb-proc').textContent=PROC||'—';
 

@@ -114,7 +114,7 @@
  };
  function canProduce(){
   if(pendingProduction)return true;
-  if(editingId!==null){const original=records.find(r=>r.id===editingId);return !!original?.productionRunId&&original.modelName===selModel?.name&&original.plantId===selPlant?.id;}
+  if(editingId!==null){const original=records.find(r=>r.id===editingId);return !!original&&!!selModel&&!!selPlant;}
   return ready&&!!state.run&&state.run.toModel===selModel?.name&&state.run.targetModel?.plantId===selPlant?.id;
  }
  $('go-production-start').onclick=()=>{if(state.run){applyModel();paint();}else show('changeover');};
