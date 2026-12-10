@@ -23,3 +23,14 @@ body[data-entry-mode]:not([data-entry-mode="production"]) .summary,body[data-ent
 .numpad.start-locked{opacity:.35;pointer-events:none}
 
 #ng-panel .ng-process-label{margin:0 0 7px}#ng-process{box-sizing:border-box;width:100%;padding:12px;border:1px solid #ccdbe0;border-radius:9px;background:#f8fafb;color:#17323c;font:inherit;font-size:16px;margin-bottom:18px}
+#stop-history{margin-top:24px;padding-top:18px;border-top:1px solid #dce5ea}
+.stop-history-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#stop-history h3{font-size:16px;margin:0 auto 0 0}
+#event-panel #stop-history-date{width:auto;max-width:150px;margin:0;padding:8px;font-size:13px}
+#event-panel #stop-history-refresh{padding:8px 11px;background:#eef8f5;color:#14685f;border:1px solid #c9dedb}
+#stop-history-message{font-size:12px;color:#73828f;margin:10px 0}
+.stop-history-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 10px;padding:12px 0;border-bottom:1px solid #e4ebef}
+.stop-history-row b{font-size:14px;color:#17323c;overflow-wrap:anywhere}
+.stop-history-row small{grid-column:1;color:#73828f;font-size:11px}
+.stop-history-remark{grid-column:1;overflow-wrap:anywhere;font-size:12px;color:#516674}
+#event-panel .stop-history-delete{grid-column:2;grid-row:1 / span 3;align-self:center;padding:8px 10px;background:#fff0ec;color:#a94025;border:1px solid #f0c7bc;font-size:12px}

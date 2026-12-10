@@ -9,6 +9,36 @@
  function clearRetry(){retryBody=null;try{sessionStorage.removeItem(pendingKey);}catch{}}
  const localInput=()=>new Date(Date.now()+7*3600000).toISOString().slice(0,16);
  const time=v=>new Date(v).toLocaleString('en-GB',{timeZone:'Asia/Bangkok',hour:'2-digit',minute:'2-digit',hour12:false});
+ const stopDay=()=>new Date(Date.now()-3600000).toISOString().slice(0,10);
+ const stopStamp=v=>new Date(v).toLocaleString('en-GB',{timeZone:'Asia/Bangkok',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});
+ let stopHistoryRequest=0,stopDeleting=false;
+ async function loadStopHistory(){
+  if(mode!=='stop')return;
+  const day=$('stop-history-date').value,request=++stopHistoryRequest;
+  $('stop-history-message').textContent='กำลังโหลด / Loading…';$('stop-history-list').replaceChildren();
+  try{
+   const rows=await api(`/stops?${new URLSearchParams({line:LINE,process:PROC,date:day})}`);
+   if(request!==stopHistoryRequest)return;
+   $('stop-history-message').textContent=rows.length?`${rows.length} records`:'ไม่มีข้อมูล / No records';
+   $('stop-history-list').replaceChildren(...rows.map(row=>{
+    const item=document.createElement('div');item.className='stop-history-row';
+    const title=document.createElement('b');title.textContent=`${row.model||'—'} · ${row.minutes} min`;
+    const timeText=document.createElement('small');timeText.textContent=`${stopStamp(row.start)} ~ ${stopStamp(row.end)}`;
+    item.append(title,timeText);
+    if(row.remark){const remark=document.createElement('div');remark.className='stop-history-remark';remark.textContent=row.remark;item.append(remark);}
+    const remove=document.createElement('button');remove.type='button';remove.className='stop-history-delete';remove.textContent='ลบ / Delete';remove.onclick=()=>deleteStop(row);item.append(remove);
+    return item;
+   }));
+  }catch(e){if(request===stopHistoryRequest)$('stop-history-message').textContent='History: '+e.message;}
+ }
+ async function deleteStop(row){
+  if(posting||stopDeleting||!confirm(`ลบรายการหยุดไลน์? / Delete Line Stop?\n${row.model||'—'} · ${row.minutes} min · ${stopStamp(row.end)}`))return;
+  stopDeleting=true;
+  try{await api('/stops/delete',{id:row.id,line:LINE,process:PROC});await loadStopHistory();toast('ลบแล้ว / Deleted');}
+  catch(e){$('stop-history-message').textContent='Delete: '+e.message;}
+  finally{stopDeleting=false;}
+ }
+ $('stop-history-date').onchange=loadStopHistory;$('stop-history-refresh').onclick=loadStopHistory;
  function error(message){$('event-error').textContent=message||'';$('event-error').hidden=!message;}
  async function api(path,body){
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);
@@ -67,7 +97,7 @@
   catch(e){ready=false;paint();error('Events: '+e.message);}
  }
  function show(next){
-  mode=next;document.body.dataset.entryMode=mode;$('entry-menu').hidden=mode!=='menu';$('entry-back').hidden=mode==='menu';$('event-panel').hidden=!['changeover','stop'].includes(mode);error('');
+  mode=next;document.body.dataset.entryMode=mode;$('entry-menu').hidden=mode!=='menu';$('entry-back').hidden=mode==='menu';$('event-panel').hidden=!['changeover','stop'].includes(mode);$('stop-history').hidden=mode!=='stop';error('');
   currentDirty=false;
   $('event-title').textContent=mode==='stop'?'หยุดไลน์ / Line Stop':'เริ่มผลิต / Start Production';$('event-start-label').hidden=mode!=='changeover';$('event-start').required=mode==='changeover';$('event-minutes-label').hidden=mode!=='stop';$('event-minutes').required=mode==='stop';
   $('event-target-fields').hidden=mode!=='changeover';
@@ -79,6 +109,7 @@
   for(const id of ['event-start','event-minutes','event-remark','event-current-model','event-target-pick'])$(id).disabled=!!retryBody;
   if(retryBody&&retryBody.kind!==mode&&mode!=='menu'&&mode!=='production'){error('Retry the pending '+retryBody.kind+' entry first.');$('event-save').disabled=true;return;}
   paint();refresh(mode==='production');
+  if(mode==='stop'){if(!$('stop-history-date').value)$('stop-history-date').value=stopDay();loadStopHistory();}
  }
  $('entry-menu').onclick=e=>{const b=e.target.closest('[data-entry]');if(b)show(b.dataset.entry);};$('entry-back').onclick=()=>{if(!posting)show('menu');};
  $('recommended-model').onclick=()=>{userSelected=true;applyModel();};
@@ -105,7 +136,7 @@
    retryBody=body;try{sessionStorage.setItem(pendingKey,JSON.stringify(body));}catch{}
   }
   posting=true;paint();error('');
-  try{const starting=mode==='changeover';await api(starting?'/start':'/'+mode,retryBody);clearRetry();$('event-remark').value='';$('event-minutes').value='';targetSelection=null;userSelected=false;await refresh(false);show(starting?'production':'menu');toast('บันทึกแล้ว / Saved');}
+  try{const starting=mode==='changeover';await api(starting?'/start':'/'+mode,retryBody);clearRetry();$('event-remark').value='';$('event-minutes').value='';targetSelection=null;userSelected=false;await refresh(false);if(!starting)$('stop-history-date').value=stopDay();show(starting?'production':'stop');toast('บันทึกแล้ว / Saved');}
   catch(e){
    if(e.status===400||e.status===409){clearRetry();await refresh(false);}
    error('ตรวจสอบข้อมูล / Check: '+e.message+' · ลองอีกครั้ง / Retry Save');for(const id of ['event-start','event-minutes','event-remark','event-current-model','event-target-pick'])$(id).disabled=!!retryBody;
