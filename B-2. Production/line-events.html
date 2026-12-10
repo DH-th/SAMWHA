@@ -1,11 +1,19 @@
-<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Production · Line Stop</title><link rel="stylesheet" href="line-events.css?v=20261210-runs-3"><script src="line-events.js?v=20261210-runs-3" defer></script></head>
-<body><header><a href="table.html">← Production</a><h1>Production · Line Stop</h1><button id="export-events" disabled>CSV ↓</button></header><main>
-<section class="filters"><label>วันเริ่ม / From<input id="start" type="date"></label><label>วันสิ้นสุด / To<input id="end" type="date"></label><label>Line<input id="line" list="event-lines" placeholder="ทุกไลน์ / All lines"><datalist id="event-lines"></datalist></label><label>Process<select id="process"><option value="S1">S1</option></select></label><button id="today">Today</button><button id="month">Month</button><button id="load-events" class="primary">ค้นหา / Search</button></section>
-<p class="note">วันผลิต / Production day 08:00–08:00 · Bangkok · S1 only</p><p id="event-message" role="status"></p>
-<section class="panel"><h2>เริ่ม–จบผลิต / Production Runs · S1</h2><p class="note" id="run-summary"></p><div class="scroll"><table><thead><tr><th>Line</th><th>Model</th><th>Start</th><th>End</th><th>Production · min</th><th>Qty · PCS</th><th>Type</th></tr></thead><tbody id="production-runs"></tbody></table></div></section>
-<section class="metrics"><article><span>Legacy Model Change</span><strong id="change-count">—</strong><small>เสร็จแล้ว / Completed</small></article><article><span>Legacy Change Time</span><strong id="change-time">—</strong><small>นาที / min</small></article><article><span>Line Stop</span><strong id="stop-count">—</strong><small>ครั้ง / Count</small></article><article><span>Stop Time</span><strong id="stop-time">—</strong><small>นาที / min</small></article><article><span>In Progress</span><strong id="active-count">—</strong><small>ยังไม่รวมในเวลาที่เสร็จแล้ว / Excluded from completed time</small></article></section>
-<section class="panel"><h2>ประวัติเดิม / Legacy Change Type · S1</h2><p class="note">Standard: DB92-05822A → DB92-05822B · Non-standard: DB92-05822A → DB92-05823A · ไม่มีรุ่นเดิม / Missing old model = Unclassified</p><div class="scroll"><table><thead><tr><th>ประเภท / Type</th><th>เสร็จแล้ว / Completed</th><th>เวลา / Time · min</th><th>เฉลี่ย / Avg · min</th></tr></thead><tbody id="category-totals"></tbody></table></div></section>
-<section class="panel"><h2>สถิติรายไลน์ / By Line</h2><div class="scroll"><table><thead><tr><th>Line</th><th>Process</th><th>Model Change</th><th>Change · min</th><th>เฉลี่ย / Avg · min</th><th>Standard · Count</th><th>Standard · min</th><th>Non-standard · Count</th><th>Non-standard · min</th><th>Line Stop</th><th>Stop · min</th><th>กำลังดำเนินการ / In progress</th></tr></thead><tbody id="line-totals"></tbody></table></div></section>
-<section class="panel"><h2>เวลารายวัน / By Day</h2><div class="scroll"><table><thead><tr><th>วันผลิต / Production day</th><th>Change · min</th><th>Stop · min</th></tr></thead><tbody id="day-totals"></tbody></table></div></section>
-<section class="panel"><h2>ประวัติ / Records</h2><p class="note">Line Stop: สิ้นสุดเมื่อบันทึก / Ends at save time. รวมเฉพาะเวลาในช่วงที่เลือก / Only time within the selected range is counted.</p><div class="scroll"><table><thead><tr><th>ประเภท / Type</th><th>Line</th><th>Process</th><th>เริ่ม / Start</th><th>จบ / End</th><th>รวม / Total · min</th><th>ในช่วง / In range · min</th><th>รุ่นปัจจุบัน / Current Model</th><th>รุ่นที่จะเริ่ม / Start Model</th><th>ประเภท / Change Type</th><th>Remark</th></tr></thead><tbody id="event-records"></tbody></table></div></section>
-</main></body></html>
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Production · Line Stop</title>
+<link rel="stylesheet" href="line-events.css?v=20261210-gap-1"><script src="line-events.js?v=20261210-gap-1" defer></script>
+</head>
+<body>
+<header><a href="table.html">← Production</a><h1>Production · Line Stop</h1><button id="export-events" disabled>CSV ↓</button></header>
+<main>
+<section class="filters"><label>วันที่ / Date<input id="date" type="date"></label><label>Line<input id="line" list="event-lines" placeholder="ทุกไลน์ / All lines"><datalist id="event-lines"></datalist></label><button id="today">Today</button><button id="load-events" class="primary">ค้นหา / Search</button></section>
+<p class="note">วันผลิต / Production day 08:00–08:00 · Bangkok · S1</p><p id="event-message" role="status"></p>
+<section class="metrics"><article><span>Model Change</span><strong id="change-count">—</strong><small>ครั้ง / Count</small></article><article><span>Change Time</span><strong id="change-time">—</strong><small>นาที / min</small></article><article><span>Line Stop</span><strong id="stop-count">—</strong><small>ครั้ง / Count</small></article><article><span>Stop Time</span><strong id="stop-time">—</strong><small>นาที / min</small></article></section>
+<section class="panel"><h2>라인별 / By Line</h2><div class="scroll"><table class="line-table"><thead><tr><th>Line</th><th>Model Change · Count</th><th>Change · min</th><th>Line Stop · Count</th><th>Stop · min</th></tr></thead><tbody id="line-totals"></tbody></table></div></section>
+<section class="panel"><h2>모델 교체 / Model Change</h2><p class="note">이전 모델 종료 → 다음 모델 시작 / Previous model end → Next model start</p><div class="scroll"><table><thead><tr><th>Line</th><th>Previous Model</th><th>End</th><th>Next Model</th><th>Start</th><th>Gap · min</th></tr></thead><tbody id="change-records"></tbody></table></div></section>
+<section class="panel"><h2>라인 정지 / Line Stop</h2><div class="scroll"><table><thead><tr><th>Line</th><th>Model</th><th>Start</th><th>End</th><th>Stop · min</th><th>Remark</th></tr></thead><tbody id="stop-records"></tbody></table></div></section>
+</main>
+</body>
+</html>
