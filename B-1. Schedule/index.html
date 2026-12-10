@@ -769,14 +769,7 @@
             <input type="text" id="form-title" class="form-control" placeholder="일정 세부 내용 입력">
         </div>
 
-        <div class="form-group" id="impr-link-row" style="display:none;">
-            <a id="impr-link-btn" href="#" target="_blank" rel="noopener"
-               style="display:flex;align-items:center;justify-content:center;gap:7px;padding:11px;border-radius:10px;
-                      background:linear-gradient(135deg,#7C3AED,#9333EA);color:#fff;font-weight:800;font-size:13px;
-                      text-decoration:none;">
-                🔗 개선활동 상세보기
-            </a>
-        </div>
+
 
         <div class="form-group" id="complete-toggle-container" style="margin-top: 20px; display: none;">
             <button type="button" id="form-completed-btn" class="btn-toggle inactive" onclick="toggleCompleteState()">상태: 진행중 (Yellow)</button>
@@ -1857,7 +1850,7 @@ async function loadSensorHistory() {
     }
 }
 
-    // 서버(schedule_types.json)에서 INIT_SCHEDULE_TYPES로 동기화됨 — B-4 Improvement와 공유
+    // 서버(schedule_types.json)에서 INIT_SCHEDULE_TYPES로 동기화됨
     let scheduleTypes = [];
     // 서버(schedule_lines.json)에서 INIT_SCHEDULE_LINES로 동기화됨 — 항목 관리에서 추가/수정/삭제/순서변경
     let scheduleLines = [];
@@ -1936,7 +1929,7 @@ ws.onmessage = (event) => {
             renderPmTable();
         }
     }
-    // 🌟 구분(scheduleTypes) 서버 동기화 — B-4 Improvement와 공유
+    // 🌟 구분(scheduleTypes) 서버 동기화
     else if (msg.type === 'INIT_SCHEDULE_TYPES' || msg.type === 'SCHEDULE_TYPES_UPDATED') {
         scheduleTypes = msg.data || [];
         initRender();
@@ -3250,7 +3243,6 @@ function fetchSchedules() {}
         setCompleteBtnState(false);
         document.getElementById('btn-delete').style.display = 'none';
         document.getElementById('complete-toggle-container').style.display = 'none';
-        document.getElementById('impr-link-row').style.display = 'none';
         document.getElementById('schedule-modal').style.display = 'flex';
     }
 
@@ -3279,15 +3271,6 @@ function fetchSchedules() {}
         // 완료 토글은 리스트 뷰에서만 표시 (캘린더에선 공간 부족)
         document.getElementById('complete-toggle-container').style.display = source === 'list' ? 'block' : 'none';
 
-        // 🔗 B-4 Improvement에서 생성된 항목이면 상세보기 링크 표시
-        const isImprovement = item.source === 'improvement' && item.sourceId;
-        const imprLinkRow = document.getElementById('impr-link-row');
-        if (isImprovement) {
-            document.getElementById('impr-link-btn').href = `../B-4. Improvement/index.html?open=${encodeURIComponent(item.sourceId)}`;
-            imprLinkRow.style.display = 'block';
-        } else {
-            imprLinkRow.style.display = 'none';
-        }
 
         document.getElementById('schedule-modal').style.display = 'flex';
     }
@@ -3300,7 +3283,7 @@ function fetchSchedules() {}
             customColor = document.getElementById('form-type-custom-color').value;
             if (!typeVal) { alert(T('customTypeRequired')); return; }
         }
-        // 기존 항목의 부가 필드(예: B-4 Improvement 연동 source/sourceId)를 보존한 채 갱신
+        // 기존 항목의 부가 필드를 보존한 채 갱신
         const formId = document.getElementById('form-id').value;
         const existing = schedules.find(s => s.id === formId) || {};
         const item = {
