@@ -54,7 +54,7 @@ h1{font-size:16px;font-weight:900;}
     page-break-inside:avoid;overflow:hidden;box-sizing:border-box;
   }
   .qr-item canvas, .qr-item img{display:block;max-width:100%!important;max-height:48mm!important;width:auto!important;height:auto!important;}
-  .qr-label{margin-top:1.5mm;font-size:22pt;font-weight:900;text-align:center;color:#1A1610;letter-spacing:.02em;width:100%;line-height:1;}
+  .qr-label{margin-top:1.5mm;font-size:28pt;font-weight:900;text-align:center;color:#1A1610;letter-spacing:.02em;width:100%;line-height:1;}
   .page-break{page-break-before:always;}
 }
 </style>
@@ -160,7 +160,7 @@ function doPrint(){
 
       const lbl=document.createElement('div');
       lbl.className='qr-label';
-      lbl.textContent=`${line} · ${proc}`;
+      lbl.textContent=line;
 
       item.appendChild(qrDiv);
       item.appendChild(lbl);
