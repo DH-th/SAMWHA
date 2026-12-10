@@ -35,6 +35,6 @@
   }catch(e){message(e.name==='AbortError'?'Excel · Timeout':e.message,true);}finally{clearTimeout(timer);exporting=false;$('export-ng').disabled=!result?.records.length;}
  };
  $('start').value=prodDate().slice(0,7)+'-01';$('end').value=prodDate();if(params.get('line')){$('line').add(new Option(params.get('line'),params.get('line')));$('line').value=params.get('line');}if(['S1','S2'].includes(params.get('process')))$('process').value=params.get('process');
- if(params.get('line')&&params.get('process')){$('ng-entry').hidden=false;$('ng-entry').href='input.html?'+new URLSearchParams({line:params.get('line'),process:params.get('process'),entry:'ng'});}
+ if(params.get('line')){$('ng-entry').hidden=false;$('ng-entry').href='input.html?'+new URLSearchParams({line:params.get('line'),process:'S1',entry:'ng'});}
  load();
 })();
