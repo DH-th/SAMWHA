@@ -21,3 +21,5 @@ body[data-entry-mode]:not([data-entry-mode="production"]) .summary,body[data-ent
 #ng-qty{box-sizing:border-box;width:100%;padding:12px;border:1px solid #ccdbe0;border-radius:9px;font:inherit;font-size:18px;background:#f8fafb}#production-start-required{margin:12px 14px;padding:14px;border-radius:12px;background:#fff5df;color:#785617;font-size:13px}#go-production-start{padding:12px;border:0;border-radius:8px;background:#0d9488;color:white;font:inherit}body:not([data-entry-mode="production"]) #production-start-required{display:none!important}
 
 .numpad.start-locked{opacity:.35;pointer-events:none}
+
+#ng-panel .ng-process-label{margin:0 0 7px}#ng-process{box-sizing:border-box;width:100%;padding:12px;border:1px solid #ccdbe0;border-radius:9px;background:#f8fafb;color:#17323c;font:inherit;font-size:16px;margin-bottom:18px}

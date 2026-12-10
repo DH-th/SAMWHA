@@ -8,7 +8,7 @@
 <title>생산 입력</title>
 <link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css"/>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;700&display=swap" rel="stylesheet">
-<script src="lang.js"></script><link rel="stylesheet" href="production-events.css?v=20261210-production-run-9"><script src="production-events-input.js?v=20261210-production-run-9" defer></script><script src="production-ng.js?v=20261210-production-run-9" defer></script>
+<script src="lang.js"></script><link rel="stylesheet" href="production-events.css?v=20261210-ng-process-10"><script src="production-events-input.js?v=20261210-ng-process-10" defer></script><script src="production-ng.js?v=20261210-ng-process-10" defer></script>
 <script>
 window.LANG='EN';
 const productionTranslate=window.t;
@@ -244,6 +244,7 @@ html,body{background:var(--bg);color:var(--text);min-height:100vh;max-width:480p
 <form id="ng-form">
 <div class="ng-heading"><h2>NG(SCARP)</h2><a id="ng-stats-link" href="ng-stats.html">สถิติ / Stats</a></div>
 <div class="ng-meta"><b id="ng-shift"></b><b id="ng-line"></b></div>
+<label for="ng-process" class="ng-process-label">กระบวนการ / Process</label><select id="ng-process" required><option value="S1">S1</option><option value="S2">S2</option></select>
 <label>รุ่น / Model<button id="ng-model" type="button">Select Plant &amp; Model ›</button></label>
 <div class="ng-heading"><label for="ng-type">ของเสีย / NG</label><button id="ng-edit" type="button">แก้ไข / Edit</button></div>
 <select id="ng-type" required></select>
