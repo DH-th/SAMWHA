@@ -9,7 +9,7 @@
  const visibleLine=line=>!hiddenLines.has(line);
  const changeGap=record=>(Date.parse(record.nextStart)-Date.parse(record.previousEnd))/60000;
  let result=null,generation=0;
- function clear(){result=null;$('export-events').disabled=true;for(const id of ['change-count','change-time','stop-count','stop-time'])$(id).textContent='—';for(const id of ['line-totals','change-records','stop-records'])$(id).replaceChildren();}
+ function clear(){result=null;$('export-events').disabled=true;for(const id of ['change-count','change-time','change-average','stop-count','stop-time'])$(id).textContent='—';for(const id of ['line-totals','change-records','stop-records'])$(id).replaceChildren();}
  function message(value,bad=false){$('event-message').textContent=value;$('event-message').className=bad?'error':'';}
  async function load(){
   const mine=++generation;clear();$('load-events').disabled=true;message('กำลังโหลด / Loading…');
@@ -27,9 +27,10 @@
    for(const stop of stops){const row=entry(stop.line);row.stopCount++;row.stopMinutes+=stop.rangeMinutes;}
    const lines=[...byLine.values()].sort((a,b)=>a.line.localeCompare(b.line,undefined,{numeric:true}));
    result={changes,stops,lines};
-   $('change-count').textContent=fmt(changes.length);$('change-time').textContent=fmt(changes.reduce((n,r)=>n+r.minutes,0));
+   const changeMinutes=changes.reduce((n,r)=>n+r.minutes,0);
+   $('change-count').textContent=fmt(changes.length);$('change-time').textContent=fmt(changeMinutes);$('change-average').textContent=fmt(changes.length?changeMinutes/changes.length:null);
    $('stop-count').textContent=fmt(stops.length);$('stop-time').textContent=fmt(stops.reduce((n,r)=>n+r.rangeMinutes,0));
-   $('line-totals').innerHTML=lines.map(r=>`<tr><th>${esc(r.line)}</th><td data-label="Change count">${fmt(r.changeCount)}</td><td data-label="Change min">${fmt(r.changeMinutes)}</td><td data-label="Stop count">${fmt(r.stopCount)}</td><td data-label="Stop min">${fmt(r.stopMinutes)}</td></tr>`).join('')||'<tr><td colspan="5">No records</td></tr>';
+   $('line-totals').innerHTML=lines.map(r=>`<tr><th>${esc(r.line)}</th><td data-label="Change count">${fmt(r.changeCount)}</td><td data-label="Change min">${fmt(r.changeMinutes)}</td><td data-label="Avg min">${fmt(r.changeCount?r.changeMinutes/r.changeCount:null)}</td><td data-label="Stop count">${fmt(r.stopCount)}</td><td data-label="Stop min">${fmt(r.stopMinutes)}</td></tr>`).join('')||'<tr><td colspan="6">No records</td></tr>';
    $('change-records').innerHTML=changes.map(r=>`<tr><td>${esc(r.line)}</td><td>${esc(r.fromModel)}</td><td>${stamp(r.previousEnd)}</td><td>${esc(r.toModel)}</td><td>${stamp(r.nextStart)}</td><td>${fmt(r.minutes)}</td></tr>`).join('')||'<tr><td colspan="6">No records</td></tr>';
    $('stop-records').innerHTML=stops.map(r=>`<tr><td>${esc(r.line)}</td><td>${esc(r.fromModel||r.model||'—')}</td><td>${stamp(r.start)}</td><td>${stamp(r.end)}</td><td>${fmt(r.rangeMinutes)}</td><td>${esc(r.remark)}</td></tr>`).join('')||'<tr><td colspan="6">No records</td></tr>';
    if(!line)$('event-lines').innerHTML=lines.map(r=>`<option value="${esc(r.line)}">`).join('');
