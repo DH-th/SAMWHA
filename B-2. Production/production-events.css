@@ -17,3 +17,7 @@ body[data-entry-mode]:not([data-entry-mode="production"]) .summary,body[data-ent
 .ng-list-row{grid-template-columns:minmax(0,1fr) 34px auto auto;align-items:center}.ng-order{display:flex;flex-direction:column;gap:3px}#ng-settings .ng-order button{padding:5px 8px;min-height:28px;line-height:1;touch-action:manipulation}
 
 #ng-panel .ng-remark-label{margin:16px 0 7px}#ng-remark{box-sizing:border-box;width:100%;padding:12px;border:1px solid #ccdbe0;border-radius:9px;font:inherit;font-size:16px;color:#17323c;background:#f8fafb;resize:vertical}.ng-remark-text{white-space:pre-wrap;overflow-wrap:anywhere;margin:7px 0 0;color:#516674}
+
+#ng-qty{box-sizing:border-box;width:100%;padding:12px;border:1px solid #ccdbe0;border-radius:9px;font:inherit;font-size:18px;background:#f8fafb}#production-start-required{margin:12px 14px;padding:14px;border-radius:12px;background:#fff5df;color:#785617;font-size:13px}#go-production-start{padding:12px;border:0;border-radius:8px;background:#0d9488;color:white;font:inherit}body:not([data-entry-mode="production"]) #production-start-required{display:none!important}
+
+.numpad.start-locked{opacity:.35;pointer-events:none}

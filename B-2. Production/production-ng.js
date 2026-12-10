@@ -24,7 +24,8 @@
   if(pending&&!types.some(t=>t.id===pending.typeId))$('ng-type').add(new Option('NG · Pending',pending.typeId));
   $('ng-type').value=selected;
   $('ng-model').textContent=pending?.model||model?.modelName||'เลือกโรงงานและรุ่น / Select Plant & Model ›';
-  if(pending)$('ng-remark').value=pending.remark||'';
+  if(pending){$('ng-remark').value=pending.remark||'';$('ng-qty').value=pending.qty??'';}
+  $('ng-qty').disabled=busy||!!pending;
   $('ng-remark').disabled=busy||!!pending;
   $('ng-type').disabled=busy||!!pending;$('ng-model').disabled=busy||!!pending;$('ng-edit').disabled=busy||!!pending;
   $('ng-save').disabled=busy||(!pending&&!types.length);$('ng-save').textContent=pending?'ลองอีกครั้ง / Retry Save':'บันทึก / Save';
@@ -32,7 +33,7 @@
  async function history(){
   const rows=await api(`/ng?line=${encodeURIComponent(LINE)}&process=${encodeURIComponent(PROC)}`);
   $('ng-records').replaceChildren(...rows.map(r=>{const row=document.createElement('div');row.className='ng-record';
-   const title=document.createElement('b');title.textContent=r.model+' · '+r.type_name;
+   const title=document.createElement('b');title.textContent=r.model+' · '+r.type_name+' · '+(r.qty==null?'ไม่ระบุจำนวน / Missing qty':r.qty+' PCS');
    const detail=document.createElement('small');detail.textContent=new Date(r.created).toLocaleString('en-GB',{timeZone:'Asia/Bangkok',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})+' · '+r.shift;row.append(title,detail);if(r.remark){const note=document.createElement('p');note.className='ng-remark-text';note.textContent=r.remark;row.append(note);}return row;}));
  }
  async function open(){
@@ -53,12 +54,12 @@
   if(!pending){
    if(!model?.modelName){$('ng-error').textContent='เลือกรุ่น / Select Model';return;}
    if(!$('ng-type').value){$('ng-error').textContent='เลือก NG / Select NG';return;}
-   pending={id:crypto.randomUUID(),line:LINE,process:PROC,model:model.modelName,typeId:$('ng-type').value,remark:$('ng-remark').value.trim()};
+   pending={id:crypto.randomUUID(),line:LINE,process:PROC,model:model.modelName,typeId:$('ng-type').value,qty:Number($('ng-qty').value),remark:$('ng-remark').value.trim()};
    try{sessionStorage.setItem(key,JSON.stringify(pending));}catch{}
   }
   busy=true;paint();$('entry-back').disabled=true;
   let saved=false;
-  try{await api('/ng',pending);pending=null;sessionStorage.removeItem(key);$('ng-type').value='';$('ng-remark').value='';saved=true;toast('บันทึกแล้ว / Saved');}
+  try{await api('/ng',pending);pending=null;sessionStorage.removeItem(key);$('ng-type').value='';$('ng-remark').value='';$('ng-qty').value='';saved=true;toast('บันทึกแล้ว / Saved');}
   catch(e){if(e.status===400||e.status===409){pending=null;sessionStorage.removeItem(key);}$('ng-error').textContent=message(e)+' · ลองอีกครั้ง / Retry Save';}
   finally{busy=false;$('entry-back').disabled=false;paint();}
   if(saved)try{await history();}catch(e){$('ng-error').textContent='บันทึกแล้ว / Saved · History: '+message(e);}

@@ -8,7 +8,7 @@
 <title>생산 입력</title>
 <link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css"/>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;700&display=swap" rel="stylesheet">
-<script src="lang.js"></script><link rel="stylesheet" href="production-events.css?v=20261209-ng-remark-8"><script src="production-events-input.js?v=20261209-ng-remark-8" defer></script><script src="production-ng.js?v=20261209-ng-remark-8" defer></script>
+<script src="lang.js"></script><link rel="stylesheet" href="production-events.css?v=20261210-production-run-9"><script src="production-events-input.js?v=20261210-production-run-9" defer></script><script src="production-ng.js?v=20261210-production-run-9" defer></script>
 <script>
 window.LANG='EN';
 const productionTranslate=window.t;
@@ -236,7 +236,7 @@ html,body{background:var(--bg);color:var(--text);min-height:100vh;max-width:480p
 
 <div id="event-status" role="status"></div>
 <div id="event-error" role="alert" hidden></div>
-<div id="entry-menu"><button data-entry="production"><b>01</b><span>Production<small>บันทึกยอดผลิต</small></span></button><button data-entry="changeover"><b>02</b><span>Model Change<small>เริ่มเปลี่ยนรุ่น</small></span></button><button data-entry="stop"><b>03</b><span>Line Stop<small>เวลาหยุด · หมายเหตุ</small></span></button><button data-entry="ng"><b>04</b><span>NG(SCARP)<small>ของเสีย</small></span></button></div>
+<div id="entry-menu"><button data-entry="production"><b>01</b><span>Production<small>บันทึกยอดผลิต</small></span></button><button data-entry="changeover"><b>02</b><span>Start Production<small>เริ่มผลิต · ป้อน PCB แรก</small></span></button><button data-entry="stop"><b>03</b><span>Line Stop<small>เวลาหยุด · หมายเหตุ</small></span></button><button data-entry="ng"><b>04</b><span>NG(SCARP)<small>ของเสีย</small></span></button></div>
 <button id="entry-back" hidden>← เมนู / Menu</button>
 <div id="pending-production" hidden><span>Pending entry · Retry the same record</span><button id="retry-production" onclick="submit()">Retry Save</button></div>
 <section id="event-panel" hidden><form id="event-form"><h2 id="event-title"></h2><label>รุ่นปัจจุบัน / Current Model<input id="event-current-model" maxlength="200" required list="current-model-options" autocomplete="off"><datalist id="current-model-options"></datalist></label><div id="event-target-fields"><label>รุ่นที่จะเริ่ม / Start Model</label><button id="event-target-pick" class="start-model-picker" type="button" aria-haspopup="dialog"><span class="mb-left"><span class="mb-plant" id="event-target-plant-name">Plant</span><span class="mb-model empty" id="event-target-model-name">เลือกโรงงานและรุ่น / Select Plant &amp; Model</span></span><span class="mb-arrow">›</span></button></div><label id="event-start-label">เวลาเริ่ม / Start · Bangkok<input id="event-start" type="datetime-local" required></label><div id="event-minutes-label"><label for="event-minutes">เวลาหยุด (นาที) / Stop · Minutes</label><div class="minute-stepper"><input id="event-minutes" type="number" inputmode="numeric" min="1" max="1440" step="1"><div class="minute-arrows"><button id="minutes-up" type="button" aria-label="เพิ่ม 1 นาที / Add 1 minute">▲</button><button id="minutes-down" type="button" aria-label="ลด 1 นาที / Subtract 1 minute">▼</button></div></div></div><label>หมายเหตุ / Remark<textarea id="event-remark" maxlength="1000" rows="3"></textarea></label><p id="event-active"></p><button id="event-save" type="submit">บันทึก / Save</button></form></section>
@@ -247,6 +247,7 @@ html,body{background:var(--bg);color:var(--text);min-height:100vh;max-width:480p
 <label>รุ่น / Model<button id="ng-model" type="button">Select Plant &amp; Model ›</button></label>
 <div class="ng-heading"><label for="ng-type">ของเสีย / NG</label><button id="ng-edit" type="button">แก้ไข / Edit</button></div>
 <select id="ng-type" required></select>
+<label for="ng-qty" class="ng-remark-label">จำนวนของเสีย / NG Qty · PCS</label><input id="ng-qty" type="number" inputmode="numeric" min="1" max="1000000" step="1" required>
 <label for="ng-remark" class="ng-remark-label">หมายเหตุ / Remark · ไม่บังคับ / Optional</label><textarea id="ng-remark" maxlength="1000" rows="2"></textarea>
 <p id="ng-error" role="alert"></p><button id="ng-save" type="submit">บันทึก / Save</button>
 </form>
@@ -279,7 +280,8 @@ html,body{background:var(--bg);color:var(--text);min-height:100vh;max-width:480p
 </div>
 
 <button id="recommended-model" hidden></button>
-<label id="model-change-complete"><input id="complete-change" type="checkbox"> เปลี่ยนรุ่นเสร็จ / Model change complete <small id="change-start-hint"></small></label>
+<div id="production-start-required" hidden><p>กรุณาบันทึกเวลาเริ่มผลิตก่อน จึงจะบันทึกจำนวนผลิตได้<br>Save Start Production before entering quantity.</p><button id="go-production-start">เริ่มผลิต / Start Production</button></div>
+<label id="model-change-complete"><input id="complete-change" type="checkbox"> จบการผลิตรุ่นนี้ / End Production <small id="change-start-hint"></small></label>
 <!-- 수량 입력 -->
 <div class="qty-section">
   <div class="qty-display">
@@ -353,7 +355,7 @@ html,body{background:var(--bg);color:var(--text);min-height:100vh;max-width:480p
         <textarea id="cf-remark" rows="2" style="width:100%;border:1px solid var(--border);border-radius:8px;padding:7px 10px;font-size:13px;font-family:inherit;resize:none;background:var(--s2);color:var(--text);outline:none" data-i18n="remarkPlaceholder" placeholder="หมายเหตุ (ไม่จำเป็น)"></textarea>
       </div>
     </div>
-    <div class="cf-btns">
+    <p id="cf-production-end" style="font-size:12px"></p><div class="cf-btns">
       <button class="cf-cancel" onclick="closeConfirm()" data-i18n="cancel">ยกเลิก</button>
       <button class="cf-ok" id="cf-ok" onclick="submit()" data-i18n="register">บันทึก</button>
     </div>
@@ -411,7 +413,7 @@ function productionFailed(message,quantitySaved){
 
 
 /* ── 숫자 ── */
-function n(d){if(qtyStr==='0')qtyStr=d;else if(qtyStr.length<3)qtyStr+=d;renderQty();}
+function n(d){if(!window.ProductionEventsUI?.canProduce())return;if(qtyStr==='0')qtyStr=d;else if(qtyStr.length<3)qtyStr+=d;renderQty();}
 function del(){qtyStr=qtyStr.length<=1?'0':qtyStr.slice(0,-1);renderQty();}
 function clr(){qtyStr='0';renderQty();}
 function renderQty(){
@@ -419,16 +421,21 @@ function renderQty(){
   const el=document.getElementById('qty-disp');
   el.textContent=v.toLocaleString();
   el.className='qty-num'+(v===0?' zero':'');
-  document.getElementById('submit-btn').disabled=!(selModel&&v>0);
+  const ending=document.getElementById('complete-change').checked||records.find(r=>r.id===editingId)?.productionEnd;
+  const allowed=!!window.ProductionEventsUI?.canProduce();
+  document.getElementById('production-start-required').hidden=document.body.dataset.entryMode!=='production'||allowed;
+  document.querySelector('.numpad').classList.toggle('start-locked',!allowed);document.querySelector('.numpad').setAttribute('aria-disabled',String(!allowed));
+  document.getElementById('submit-btn').disabled=!(selModel&&(v>0||ending)&&window.ProductionEventsUI?.canProduce());
 }
 
 /* ── utils ── */
 const p2=x=>String(x).padStart(2,'0');
 const fmtD=d=>`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`;
-function calcDS(d){
+function calcDS(d,exact=false){
   const h=d.getHours(),m=d.getMinutes();
-  const afterMorning=(h>8)||(h===8&&m>=20);   // 08:20 이후
-  const beforeNight=(h<20)||(h===20&&m<20);    // 20:20 이전
+  const boundary=exact?0:20;
+  const afterMorning=(h>8)||(h===8&&m>=boundary);   // 08:20 이후
+  const beforeNight=(h<20)||(h===20&&m<boundary);    // 20:20 이전
   if(afterMorning&&beforeNight)return{date:fmtD(d),shift:'day',slots:DAY_SLOTS};
   if(!beforeNight)return{date:fmtD(d),shift:'night',slots:NIGHT_SLOTS};
   const y=new Date(d);y.setDate(y.getDate()-1);
@@ -658,8 +665,10 @@ function acceptPickedModel(plant,model){
 function openConfirm(){
   if(editingId!==null)document.getElementById('complete-change').checked=false;
   if(pendingProduction){submit();return;}
+  if(!window.ProductionEventsUI?.canProduce()){alert('กรุณาบันทึกเวลาเริ่มผลิตและเลือกรุ่นที่กำลังผลิต / Save Start Production and select the active model');return;}
   const now=new Date();
-  const{date,shift,slots}=calcDS(now);
+  const ending=document.getElementById('complete-change').checked;
+  const{date,shift,slots}=calcDS(now,ending);
   const isEdit=editingId!==null;
   document.getElementById('cf-title').textContent=isEdit?t('updateConfirm'):t('registerConfirm');
   document.getElementById('cf-ok').textContent=isEdit?t('edit'):t('register');
@@ -668,13 +677,28 @@ function openConfirm(){
   document.getElementById('cf-shift').textContent=shift==='day'?t('dayShiftLabel'):t('nightShiftLabel');
   document.getElementById('cf-model').textContent=`${selPlant.name} › ${selModel.name}`;
   document.getElementById('cf-qty').textContent=parseInt(qtyStr).toLocaleString()+' PCS';
-  let defaultSlot=autoSlot(now,slots);
-  if(isEdit){const orig=records.find(r=>r.id===editingId);if(orig)defaultSlot=orig.slot;}
-  const sel=document.getElementById('cf-slot');
-  sel.innerHTML=slots.map(s=>{
-    const nh=(parseInt(s)+1)%24;
-    return`<option value="${s}"${s===defaultSlot?' selected':''}>${s} ~ ${p2(nh)}:00</option>`;
-  }).join('');
+  document.getElementById('cf-production-end').textContent=ending?'จบการผลิต / End Production · '+now.toLocaleTimeString('en-GB',{timeZone:'Asia/Bangkok',hour:'2-digit',minute:'2-digit'}):'จำนวนรอบนี้ ไม่ใช่ยอดสะสม / This entry only, not cumulative';
+  const select=document.getElementById('cf-slot');
+  const original=isEdit?records.find(r=>r.id===editingId):null;
+  const run=window.ProductionEventsUI.active();
+  const hour=3600000,currentHour=Math.floor(now.getTime()/hour)*hour;
+  const runStart=run?Date.parse(run.start):currentHour;
+  const firstHour=Math.max(Math.floor(runStart/hour)*hour,currentHour-23*hour);
+  const preferred=ending?currentHour:Math.max(firstHour,currentHour-(now.getMinutes()<=20?hour:0));
+  const options=[];
+  for(let at=firstHour;at<=currentHour;at+=hour){
+    const local=new Date(at+7*hour),localHour=local.getUTCHours(),slot=p2(localHour)+':00';
+    const productionDate=new Date(at+7*hour-(localHour<8?24*hour:0)).toISOString().slice(0,10);
+    const from=new Date(Math.max(at,runStart)+7*hour);
+    const until=new Date((ending&&at===currentHour?now.getTime():at+hour)+7*hour);
+    const option=new Option(p2(from.getUTCHours())+':'+p2(from.getUTCMinutes())+' ~ '+p2(until.getUTCHours())+':'+p2(until.getUTCMinutes()),slot,false,at===preferred);
+    option.dataset.date=productionDate;option.dataset.shift=localHour>=8&&localHour<20?'day':'night';options.push(option);
+  }
+  if(original){const option=new Option(original.slot+' · '+original.prodDate,original.slot,true,true);option.dataset.date=original.prodDate;option.dataset.shift=original.shift;select.replaceChildren(option);}
+  else select.replaceChildren(...options);
+  select.disabled=ending||isEdit;
+  const updateShift=()=>{document.getElementById('cf-shift').textContent=select.selectedOptions[0]?.dataset.shift==='day'?t('dayShiftLabel'):t('nightShiftLabel');};
+  select.onchange=updateShift;updateShift();
   document.getElementById('cf-bg').classList.add('open');
 }
 function closeConfirm(){document.getElementById('cf-bg').classList.remove('open');}
@@ -684,23 +708,28 @@ function onCfBg(e){if(e.target===document.getElementById('cf-bg'))closeConfirm()
 function submit(){
   if(!ws||ws.readyState!==1){alert(t('alertDisconnected'));return;}
   if(pendingProduction){sendPending();return;}
-  if(!selModel||!selPlant||!(parseInt(qtyStr)>0))return;
+  if(!window.ProductionEventsUI?.canProduce()){alert('กรุณาบันทึกเวลาเริ่มผลิตก่อน / Save Start Production first');return;}
+  const ending=document.getElementById('complete-change').checked||records.find(r=>r.id===editingId)?.productionEnd;
+  if(!selModel||!selPlant||!(parseInt(qtyStr)>0||ending))return;
   const now=new Date();
-  const{date,shift}=calcDS(now);
+  const{date,shift}=calcDS(now,!!ending);
   const slot=document.getElementById('cf-slot').value;
   const isEdit=editingId!==null;
   const rec={
     id:isEdit?editingId:(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2)),
-    prodDate:date,shift,slot,line:LINE,process:PROC,
+    prodDate:document.getElementById('cf-slot').selectedOptions[0]?.dataset.date||date,shift:document.getElementById('cf-slot').selectedOptions[0]?.dataset.shift||shift,slot,line:LINE,process:PROC,
     plantId:selPlant.id,plantName:selPlant.name,
     modelId:selModel.id,modelName:selModel.name,
     qty:parseInt(qtyStr),createdAt:now.toISOString(),
     remark:document.getElementById('cf-remark').value.trim(),eventEntryNew:!isEdit,
   };
-  if(!isEdit&&document.getElementById('complete-change').checked){
-    const active=window.ProductionEventsUI?.active();
-    if(!active){alert('No active model change. Refresh and check.');return;}
-    rec.modelChangeId=active.id;
+  if(isEdit){
+    const original=records.find(r=>r.id===editingId);
+    rec.productionRunId=original.productionRunId;rec.productionEnd=!!original.productionEnd;
+    rec.prodDate=original.prodDate;rec.shift=original.shift;rec.createdAt=original.createdAt;
+  }else{
+    rec.productionRunId=window.ProductionEventsUI.active().id;
+    rec.productionEnd=!!document.getElementById('complete-change').checked;
   }
   pendingProduction=rec;try{sessionStorage.setItem(pendingProductionKey,JSON.stringify(rec));}catch{}
   sendPending();
