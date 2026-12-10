@@ -589,6 +589,8 @@ const _tbl=_getTableDisplayLines();
 const MAIN_LINES=_tbl.main.slice(0,8);
 const EXTRA_LINES=_tbl.extra.slice(0,2);
 const LINES=[...MAIN_LINES,...EXTRA_LINES];
+const S1_HIDDEN_LINES=new Set(['L.7','L.9']);
+const visibleLines=(process=viewProc)=>LINES.filter(line=>process!=='S1'||!S1_HIDDEN_LINES.has(line));
 const DAY_SLOTS  =['08:00','09:00','10:00','11:00','12:00','13:00','14:00','15:00','16:00','17:00','18:00','19:00'];
 const NIGHT_SLOTS=['20:00','21:00','22:00','23:00','00:00','01:00','02:00','03:00','04:00','05:00','06:00','07:00'];
 
@@ -645,7 +647,7 @@ function refreshSlideLabel(){
   document.getElementById('slide-title').textContent=titles[curSlideIdx];
   const all=viewShift==='day'?DAY_SLOTS:NIGHT_SLOTS;
   const sec=curSlideIdx===0?all.slice(0,6):all.slice(6);
-  const tot=LINES.reduce((s,l)=>s+lineTotal(l,sec),0);
+  const tot=visibleLines().reduce((s,l)=>s+sec.reduce((n,slot)=>n+slotQty(l,viewProc,slot),0),0);
   document.getElementById('slide-sub').textContent=tot>0?`소계 ${tot.toLocaleString()} PCS`:'';
   document.getElementById('shint').textContent=
     curSlideIdx===0?t('slideAfternoon'):t('slideMorning');
@@ -777,19 +779,19 @@ function renderAll(){
   const all=viewShift==='day'?DAY_SLOTS:NIGHT_SLOTS;
   const cur=curSlot();
   const allRec=adr();
-  const s1tot=allRec.filter(r=>LINES.includes(r.line)&&r.process==='S1').reduce((s,r)=>s+(r.qty||0),0);
+  const s1tot=allRec.filter(r=>visibleLines('S1').includes(r.line)&&r.process==='S1').reduce((s,r)=>s+(r.qty||0),0);
   const s2tot=allRec.filter(r=>LINES.includes(r.line)&&r.process==='S2').reduce((s,r)=>s+(r.qty||0),0);
   const total=s1tot+s2tot;
   const curRec=sr();
-  const s1cur=curRec.filter(r=>LINES.includes(r.line)&&r.process==='S1').reduce((s,r)=>s+(r.qty||0),0);
+  const s1cur=curRec.filter(r=>visibleLines('S1').includes(r.line)&&r.process==='S1').reduce((s,r)=>s+(r.qty||0),0);
   const s2cur=curRec.filter(r=>LINES.includes(r.line)&&r.process==='S2').reduce((s,r)=>s+(r.qty||0),0);
   document.getElementById('s-tot').textContent=total.toLocaleString();
   document.getElementById('s-s1').textContent=s1tot.toLocaleString();
   document.getElementById('s-s2').textContent=s2tot.toLocaleString();
   // 평균/h = 총수량 / (기록된 시간대 수 × 실제 생산한 라인 수)
-  const s1Filled=new Set(curRec.filter(r=>LINES.includes(r.line)&&r.process==='S1'&&(r.qty||0)>0).map(r=>r.slot)).size;
+  const s1Filled=new Set(curRec.filter(r=>visibleLines('S1').includes(r.line)&&r.process==='S1'&&(r.qty||0)>0).map(r=>r.slot)).size;
   const s2Filled=new Set(curRec.filter(r=>LINES.includes(r.line)&&r.process==='S2'&&(r.qty||0)>0).map(r=>r.slot)).size;
-  const s1LineCnt=new Set(curRec.filter(r=>LINES.includes(r.line)&&r.process==='S1'&&(r.qty||0)>0).map(r=>r.line)).size;
+  const s1LineCnt=new Set(curRec.filter(r=>visibleLines('S1').includes(r.line)&&r.process==='S1'&&(r.qty||0)>0).map(r=>r.line)).size;
   const s2LineCnt=new Set(curRec.filter(r=>LINES.includes(r.line)&&r.process==='S2'&&(r.qty||0)>0).map(r=>r.line)).size;
   document.getElementById('s-a1').textContent=(s1Filled>0&&s1LineCnt>0?Math.round(s1cur/(s1Filled*s1LineCnt)):0).toLocaleString();
   document.getElementById('s-a2').textContent=(s2Filled>0&&s2LineCnt>0?Math.round(s2cur/(s2Filled*s2LineCnt)):0).toLocaleString();
@@ -833,13 +835,13 @@ function addGroupClass(row,gc){return row.replace(/^<tr class="([^"]*)">/,`<tr c
 function buildTableRows(slots,cur){
   const rows=[];
   // 그룹1: L.1~L.9 + Total
-  MAIN_LINES.forEach((line,li)=>{
+  MAIN_LINES.filter(line=>viewProc!=='S1'||!S1_HIDDEN_LINES.has(line)).forEach((line,li)=>{
     let r=buildLineRow(line,li,slots,cur);
     const gc=li===0?'g-start':'g-mid';
     rows.push(addGroupClass(r,gc));
   });
   // 그룹2: L.8_IN / L.8_OUT
-  EXTRA_LINES.forEach((line,li)=>{
+  EXTRA_LINES.filter(line=>viewProc!=='S1'||!S1_HIDDEN_LINES.has(line)).forEach((line,li)=>{
     let r=buildLineRow(line,li,slots,cur);
     const gc=li===0?'g-start':(li===EXTRA_LINES.length-1?'g-end':'g-mid');
     rows.push(addGroupClass(r,gc));

@@ -5,6 +5,7 @@
  const fmt=v=>Number.isFinite(v)?v.toLocaleString('ko-KR',{maximumFractionDigits:1}):'—';
  const stamp=v=>v?new Date(v).toLocaleString('en-GB',{timeZone:'Asia/Bangkok',hour12:false}):'—';
  const today=()=>new Date(Date.now()-3600000).toISOString().slice(0,10);
+ const visibleLine=line=>line!=='L.7'&&line!=='L.9';
  let result=null,generation=0;
  function clear(){result=null;$('export-events').disabled=true;for(const id of ['change-count','change-time','stop-count','stop-time'])$(id).textContent='—';for(const id of ['line-totals','change-records','stop-records'])$(id).replaceChildren();}
  function message(value,bad=false){$('event-message').textContent=value;$('event-message').className=bad?'error':'';}
@@ -15,10 +16,10 @@
    const date=$('date').value,line=$('line').value.trim();if(!date)throw new Error('Select Date');
    const query=new URLSearchParams({start:date,end:date,line,process:'S1'});
    const response=await fetch(API+'?'+query,{cache:'no-store',signal:controller.signal});const data=await response.json();if(!response.ok)throw new Error(data.error||`HTTP ${response.status}`);if(mine!==generation)return;
-   const changes=data.changes||[],stops=(data.events||[]).filter(r=>r.kind==='stop'&&r.end);
+   const changes=(data.changes||[]).filter(r=>visibleLine(r.line)),stops=(data.events||[]).filter(r=>visibleLine(r.line)&&r.kind==='stop'&&r.end);
    const byLine=new Map();
    const entry=name=>{if(!byLine.has(name))byLine.set(name,{line:name,changeCount:0,changeMinutes:0,stopCount:0,stopMinutes:0});return byLine.get(name);};
-   for(const run of data.runs||[])entry(run.line);
+   for(const run of data.runs||[])if(visibleLine(run.line))entry(run.line);
    for(const change of changes){const row=entry(change.line);row.changeCount++;row.changeMinutes+=change.minutes;}
    for(const stop of stops){const row=entry(stop.line);row.stopCount++;row.stopMinutes+=stop.rangeMinutes;}
    const lines=[...byLine.values()].sort((a,b)=>a.line.localeCompare(b.line,undefined,{numeric:true}));
