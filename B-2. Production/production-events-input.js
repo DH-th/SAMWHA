@@ -114,12 +114,8 @@
  };
  function canProduce(){
   if(pendingProduction)return true;
-  if(editingId!==null){const original=records.find(r=>r.id===editingId);return !!original&&!!selModel&&!!selPlant;}
-  if(!ready||!selModel||!selPlant)return false;
-  if(state.run?.toModel===selModel.name&&state.run.targetModel?.plantId===selPlant.id)return true;
-  if(state.run?.toModel===selModel.name)return false;
-  if(!state.run&&state.currentModel?.modelName===selModel.name&&state.currentModel?.plantId===selPlant.id)return false;
-  return true;
+  if(editingId!==null){const original=records.find(r=>r.id===editingId);return !!original?.productionRunId&&original.modelName===selModel?.name&&original.plantId===selPlant?.id;}
+  return ready&&!!state.run&&state.run.toModel===selModel?.name&&state.run.targetModel?.plantId===selPlant?.id;
  }
  $('go-production-start').onclick=()=>{if(state.run){applyModel();paint();}else show('changeover');};
  $('complete-change').onchange=()=>renderQty();

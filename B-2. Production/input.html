@@ -8,7 +8,7 @@
 <title>생산 입력</title>
 <link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css"/>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;700&display=swap" rel="stylesheet">
-<script src="lang.js"></script><link rel="stylesheet" href="production-events.css?v=20261210-production-edit-11"><script src="production-events-input.js?v=20261210-production-edit-11" defer></script><script src="production-ng.js?v=20261210-production-edit-11" defer></script>
+<script src="lang.js"></script><link rel="stylesheet" href="production-events.css?v=20261210-ng-process-10"><script src="production-events-input.js?v=20261210-ng-process-10" defer></script><script src="production-ng.js?v=20261210-ng-process-10" defer></script>
 <script>
 window.LANG='EN';
 const productionTranslate=window.t;
@@ -668,7 +668,7 @@ function openConfirm(){
   if(pendingProduction){submit();return;}
   if(!window.ProductionEventsUI?.canProduce()){alert('กรุณาบันทึกเวลาเริ่มผลิตและเลือกรุ่นที่กำลังผลิต / Save Start Production and select the active model');return;}
   const now=new Date();
-  const ending=document.getElementById('complete-change').checked&&!!window.ProductionEventsUI.active()&&editingId===null;
+  const ending=document.getElementById('complete-change').checked;
   const{date,shift,slots}=calcDS(now,ending);
   const isEdit=editingId!==null;
   document.getElementById('cf-title').textContent=isEdit?t('updateConfirm'):t('registerConfirm');
@@ -726,13 +726,11 @@ function submit(){
   };
   if(isEdit){
     const original=records.find(r=>r.id===editingId);
-    rec.productionRunId=original.productionRunId||null;rec.productionEnd=!!original.productionEnd;
+    rec.productionRunId=original.productionRunId;rec.productionEnd=!!original.productionEnd;
     rec.prodDate=original.prodDate;rec.shift=original.shift;rec.createdAt=original.createdAt;
   }else{
-    const run=window.ProductionEventsUI.active();
-    const current=run?.toModel===selModel.name&&run.targetModel?.plantId===selPlant.id;
-    rec.productionRunId=current?run.id:null;
-    rec.productionEnd=current&&!!document.getElementById('complete-change').checked;
+    rec.productionRunId=window.ProductionEventsUI.active().id;
+    rec.productionEnd=!!document.getElementById('complete-change').checked;
   }
   pendingProduction=rec;try{sessionStorage.setItem(pendingProductionKey,JSON.stringify(rec));}catch{}
   sendPending();
