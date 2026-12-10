@@ -589,7 +589,7 @@ const _tbl=_getTableDisplayLines();
 const MAIN_LINES=_tbl.main.slice(0,8);
 const EXTRA_LINES=_tbl.extra.slice(0,2);
 const LINES=[...MAIN_LINES,...EXTRA_LINES];
-const S1_HIDDEN_LINES=new Set(['L.7','L.9']);
+const S1_HIDDEN_LINES=new Set(['L.7','L.9','L.7_Display','Rotary','SDB']);
 const visibleLines=(process=viewProc)=>LINES.filter(line=>process!=='S1'||!S1_HIDDEN_LINES.has(line));
 const DAY_SLOTS  =['08:00','09:00','10:00','11:00','12:00','13:00','14:00','15:00','16:00','17:00','18:00','19:00'];
 const NIGHT_SLOTS=['20:00','21:00','22:00','23:00','00:00','01:00','02:00','03:00','04:00','05:00','06:00','07:00'];
