@@ -1057,7 +1057,7 @@ document.addEventListener('pointerout',e=>{
 document.getElementById('lm-box').addEventListener('pointerenter',()=>clearTimeout(detailCloseTimer));
 document.getElementById('lm-box').addEventListener('pointerleave',()=>{if(detailHover)detailCloseTimer=setTimeout(closeLineModal,180);});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeLineModal();});
-let xpRows=[],xpRange=null,xpRequestId=0;
+let xpRows=[],xpRange=null,xpRangeSource='',xpRequestId=0;
 // 순차 캐스케이드 순서: shift → section → line → plant → model
 const XP_ORDER=['shift','section','line','plant','model'];
 const xpFilter={shift:'',section:new Set(),line:'',plant:'',model:''};
@@ -1155,12 +1155,37 @@ async function exportExcel(){
   await loadXPPreview();
 }
 function xpDateChanged(){
-  xpRequestId++;xpRange=null;xpRows=[];
+  xpRequestId++;xpRange=null;xpRangeSource='';xpRows=[];
   document.getElementById('xp-preview').disabled=false;
   document.getElementById('xp-dl-all').disabled=true;
   document.getElementById('xp-dl-flt').disabled=true;
   document.getElementById('xp-date-message').textContent='조회 / Preview';
   renderXPTable();
+}
+async function xpFetchRows(start,end,requestId){
+  const base=`https://${TUNNEL}/api/production/preview`;
+  const response=await fetch(`${base}?${new URLSearchParams({start,end})}`,{cache:'no-store'});
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error||`HTTP ${response.status}`);
+  if(data.start===start&&data.end===end)return{rows:data.rows||[],source:'server'};
+  // Older servers ignore start/end. Verify every requested production date.
+  const days=[];
+  for(let at=Date.parse(start+'T00:00:00Z'),last=Date.parse(end+'T00:00:00Z');at<=last;at+=86400000)days.push(new Date(at).toISOString().slice(0,10));
+  const chunks=new Array(days.length);let next=0,done=0;
+  async function worker(){
+    while(next<days.length){
+      const index=next++,day=days[index];
+      const res=await fetch(`${base}?date=${encodeURIComponent(day)}`,{cache:'no-store'});
+      const value=await res.json();
+      if(!res.ok)throw new Error(value.error||`HTTP ${res.status}`);
+      if(value.date!==day)throw new Error(`${day} 자료 확인 실패 · server.py 업데이트 필요`);
+      chunks[index]=value.rows||[];
+      done++;
+      if(requestId===xpRequestId)document.getElementById('xp-date-message').textContent=`${done} / ${days.length}일 조회`;
+    }
+  }
+  await Promise.all(Array.from({length:Math.min(4,days.length)},worker));
+  return{rows:chunks.flat(),source:'daily'};
 }
 async function loadXPPreview(){
   const start=document.getElementById('xp-start').value;
@@ -1170,7 +1195,7 @@ async function loadXPPreview(){
     xpDateChanged();document.getElementById('xp-date-message').textContent='날짜를 확인하세요 · 최대 366일';return;
   }
   const requestId=++xpRequestId;
-  xpRange=null;xpRows=[];
+  xpRange=null;xpRangeSource='';xpRows=[];
   document.getElementById('xp-dl-all').disabled=true;
   document.getElementById('xp-dl-flt').disabled=true;
   document.getElementById('xp-preview').disabled=true;
@@ -1182,12 +1207,11 @@ async function loadXPPreview(){
   document.getElementById('xp-qty-val').textContent='—';
   document.getElementById('xp-rows-cnt').textContent='';
   try{
-    const res=await fetch(`https://${TUNNEL}/api/production/preview?${new URLSearchParams({start,end})}`,{cache:'no-store'});
-    const j=await res.json();
-    if(!res.ok)throw new Error(j.error||`HTTP ${res.status}`);
+    const result=await xpFetchRows(start,end,requestId);
     if(requestId!==xpRequestId)return;
     xpRange={start,end};
-    xpRows=j.rows||[];
+    xpRangeSource=result.source;
+    xpRows=result.rows;
     resetXPFilters();
     document.getElementById('xp-dl-all').disabled=!xpRows.length;
     document.getElementById('xp-dl-flt').disabled=!xpRows.length;
@@ -1227,11 +1251,39 @@ function renderXPTable(){
   document.getElementById('xp-qty-val').textContent=totalQty.toLocaleString()+' PCS';
   document.getElementById('xp-rows-cnt').textContent=rows.length.toLocaleString()+' 건';
 }
-function downloadExcel(){
+function xpLoadWorkbookLibrary(){
+  if(window.XLSX)return Promise.resolve(window.XLSX);
+  return new Promise((resolve,reject)=>{
+    const script=document.createElement('script');
+    script.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+    script.onload=()=>window.XLSX?resolve(window.XLSX):reject(new Error('Excel 라이브러리를 불러오지 못했습니다'));
+    script.onerror=()=>reject(new Error('Excel 라이브러리를 불러오지 못했습니다'));
+    document.head.appendChild(script);
+  });
+}
+async function downloadExcel(){
   if(!xpRange)return;
-  const a=document.createElement('a');
-  a.href=`https://${TUNNEL}/api/production/export?${new URLSearchParams(xpRange)}`;
-  a.download='';a.click();
+  if(xpRangeSource==='server'||xpRange.start===xpRange.end){
+    const a=document.createElement('a');
+    const query=xpRangeSource==='server'?new URLSearchParams(xpRange):new URLSearchParams({date:xpRange.start});
+    a.href=`https://${TUNNEL}/api/production/export?${query}`;
+    a.download='';a.click();return;
+  }
+  const button=document.getElementById('xp-dl-all');button.disabled=true;
+  try{
+    const XLSX=await xpLoadWorkbookLibrary(),book=XLSX.utils.book_new(),byLine=new Map();
+    for(const row of xpRows){const line=row.line||'Unknown';if(!byLine.has(line))byLine.set(line,[]);byLine.get(line).push(row);}
+    const used=new Set(),header=['Record','Time','Shift','Section','Plant','Model',"Q'ty",'Remark'];
+    for(const [line,rows] of [...byLine].sort((a,b)=>a[0].localeCompare(b[0],undefined,{numeric:true}))){
+      const base=line.replace(/[\\/?*\[\]:]/g,'_').slice(0,31)||'Line';let name=base,index=2;
+      while(used.has(name)){const suffix=`_${index++}`;name=base.slice(0,31-suffix.length)+suffix;}
+      used.add(name);
+      const data=[header,...rows.map(r=>[r.record,r.time,r.shift,r.section,r.plant,r.model,r.qty||0,r.remark||''])];
+      XLSX.utils.book_append_sheet(book,XLSX.utils.aoa_to_sheet(data),name);
+    }
+    XLSX.writeFile(book,`production_${xpRange.start}_${xpRange.end}.xlsx`);
+  }catch(error){toast(error.message);}
+  finally{button.disabled=false;}
 }
 function downloadFiltered(){
   if(!xpRange)return;
