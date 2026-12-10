@@ -274,6 +274,11 @@ tr.g-start td:last-child,tr.g-mid td:last-child,tr.g-end td:last-child{border-ri
 #xp-modal.on{display:flex;}
 #xp-hd{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--border);flex-shrink:0;}
 #xp-title{font-size:15px;font-weight:900;flex:1;}
+.xp-datebar{display:flex;align-items:center;gap:8px;padding:10px 18px;border-bottom:1px solid var(--border);flex-wrap:wrap;background:var(--surface);}
+.xp-datebar label{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:700;color:var(--muted);}
+.xp-datebar input{padding:6px 8px;border:1px solid var(--border);border-radius:7px;background:var(--surface2);color:var(--text);font-size:12px;max-width:145px;}
+#xp-preview{padding:7px 12px;background:var(--accent);color:#fff;border:0;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;}
+#xp-date-message{font-size:11px;color:var(--muted);}
 .xp-sel{padding:5px 10px;border:1px solid var(--border);border-radius:7px;font-size:12px;font-weight:600;background:var(--s2);color:var(--text);max-width:130px;}
 #xp-dl-all{padding:7px 12px;background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;}
 #xp-dl-flt{padding:7px 12px;background:var(--accent);color:#fff;border:none;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;}
@@ -531,6 +536,7 @@ tr.g-start td:last-child,tr.g-mid td:last-child,tr.g-end td:last-child{border-ri
     <button id="xp-dl-flt" onclick="downloadFiltered()">⬇ 필터</button>
     <div id="xp-cls" onclick="closeXP()">✕</div>
   </div>
+  <div class="xp-datebar"><label>시작일 <input id="xp-start" type="date" onchange="xpDateChanged()"></label><label>종료일 <input id="xp-end" type="date" onchange="xpDateChanged()"></label><button id="xp-preview" onclick="loadXPPreview()">조회 / Preview</button><span id="xp-date-message"></span></div>
   <div id="xp-filters">
     <div class="xp-fg">
       <span class="xp-flbl">Shift</span>
@@ -1051,7 +1057,7 @@ document.addEventListener('pointerout',e=>{
 document.getElementById('lm-box').addEventListener('pointerenter',()=>clearTimeout(detailCloseTimer));
 document.getElementById('lm-box').addEventListener('pointerleave',()=>{if(detailHover)detailCloseTimer=setTimeout(closeLineModal,180);});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeLineModal();});
-let xpRows=[];
+let xpRows=[],xpRange=null,xpRequestId=0;
 // 순차 캐스케이드 순서: shift → section → line → plant → model
 const XP_ORDER=['shift','section','line','plant','model'];
 const xpFilter={shift:'',section:new Set(),line:'',plant:'',model:''};
@@ -1144,17 +1150,54 @@ function pwConfirm(){
 async function exportExcel(){
   document.getElementById('xp-backdrop').classList.add('on');
   document.getElementById('xp-modal').classList.add('on');
-  document.getElementById('xp-title').textContent=`Excel 미리보기 — ${viewDate}`;
+  document.getElementById('xp-start').value=viewDate;
+  document.getElementById('xp-end').value=viewDate;
+  await loadXPPreview();
+}
+function xpDateChanged(){
+  xpRequestId++;xpRange=null;xpRows=[];
+  document.getElementById('xp-preview').disabled=false;
+  document.getElementById('xp-dl-all').disabled=true;
+  document.getElementById('xp-dl-flt').disabled=true;
+  document.getElementById('xp-date-message').textContent='조회 / Preview';
+  renderXPTable();
+}
+async function loadXPPreview(){
+  const start=document.getElementById('xp-start').value;
+  const end=document.getElementById('xp-end').value;
+  const days=(Date.parse(end+'T00:00:00Z')-Date.parse(start+'T00:00:00Z'))/86400000;
+  if(!start||!end||!Number.isInteger(days)||days<0||days>365){
+    xpDateChanged();document.getElementById('xp-date-message').textContent='날짜를 확인하세요 · 최대 366일';return;
+  }
+  const requestId=++xpRequestId;
+  xpRange=null;xpRows=[];
+  document.getElementById('xp-dl-all').disabled=true;
+  document.getElementById('xp-dl-flt').disabled=true;
+  document.getElementById('xp-preview').disabled=true;
+  document.getElementById('xp-date-message').textContent='불러오는 중...';
+  document.getElementById('xp-title').textContent=`Excel 미리보기 — ${start}${start===end?'':' ~ '+end}`;
   document.getElementById('xp-tbody').innerHTML='<tr><td colspan="9" style="text-align:center;padding:30px;color:var(--muted)">불러오는 중...</td></tr>';
+  document.getElementById('xp-tbl').style.display='';
+  document.getElementById('xp-empty').style.display='none';
   document.getElementById('xp-qty-val').textContent='—';
   document.getElementById('xp-rows-cnt').textContent='';
   try{
-    const res=await fetch(`https://${TUNNEL}/api/production/preview?date=${viewDate}`);
+    const res=await fetch(`https://${TUNNEL}/api/production/preview?${new URLSearchParams({start,end})}`,{cache:'no-store'});
     const j=await res.json();
+    if(!res.ok)throw new Error(j.error||`HTTP ${res.status}`);
+    if(requestId!==xpRequestId)return;
+    xpRange={start,end};
     xpRows=j.rows||[];
     resetXPFilters();
+    document.getElementById('xp-dl-all').disabled=!xpRows.length;
+    document.getElementById('xp-dl-flt').disabled=!xpRows.length;
+    document.getElementById('xp-date-message').textContent=`${xpRows.length.toLocaleString()} 건`;
   }catch(e){
-    document.getElementById('xp-tbody').innerHTML=`<tr><td colspan="9" style="text-align:center;padding:30px;color:var(--muted)">오류: ${e.message}</td></tr>`;
+    if(requestId!==xpRequestId)return;
+    document.getElementById('xp-date-message').textContent=`오류: ${e.message}`;
+    document.getElementById('xp-tbody').innerHTML='<tr><td colspan="9" style="text-align:center;padding:30px;color:var(--muted)">조회 실패</td></tr>';
+  }finally{
+    if(requestId===xpRequestId)document.getElementById('xp-preview').disabled=false;
   }
 }
 function renderXPTable(){
@@ -1185,11 +1228,13 @@ function renderXPTable(){
   document.getElementById('xp-rows-cnt').textContent=rows.length.toLocaleString()+' 건';
 }
 function downloadExcel(){
+  if(!xpRange)return;
   const a=document.createElement('a');
-  a.href=`https://${TUNNEL}/api/production/export?date=${viewDate}`;
+  a.href=`https://${TUNNEL}/api/production/export?${new URLSearchParams(xpRange)}`;
   a.download='';a.click();
 }
 function downloadFiltered(){
+  if(!xpRange)return;
   const rows=_xpFiltered();
   if(!rows.length){toast('필터 결과가 없습니다');return;}
   const hdr=['Record','Line','Time','Shift','Section','Plant','Model',"Q'ty",'Remark'];
@@ -1198,7 +1243,7 @@ function downloadFiltered(){
   const blob=new Blob(['﻿'+csv],{type:'text/csv;charset=utf-8'});
   const a=document.createElement('a');
   a.href=URL.createObjectURL(blob);
-  a.download=`production_${viewDate}_filtered.csv`;
+  a.download=`production_${xpRange.start}${xpRange.start===xpRange.end?'':'_'+xpRange.end}_filtered.csv`;
   a.click();
 }
 function closeXP(){
