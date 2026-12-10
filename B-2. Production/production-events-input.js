@@ -114,12 +114,12 @@
  };
  function canProduce(){
   if(pendingProduction)return true;
-  if(editingId!==null){const original=records.find(r=>r.id===editingId);return !!original&&!!selModel&&!!selPlant;}
+  if(editingId!==null){const original=findRecord(editingId);return !!original&&!!selModel&&!!selPlant;}
   return ready&&!!state.run&&state.run.toModel===selModel?.name&&state.run.targetModel?.plantId===selPlant?.id;
  }
  $('go-production-start').onclick=()=>{if(state.run){applyModel();paint();}else show('changeover');};
  $('complete-change').onchange=()=>renderQty();
- window.ProductionEventsUI={refresh,active:()=>state.run,canProduce,selected:()=>{userSelected=true;}};
+ window.ProductionEventsUI={refresh,active:()=>state.run,canProduce,selected:()=>{userSelected=true;},resetSelection:()=>{userSelected=false;applyModel();}};
  if(retryBody)show(retryBody.kind);else refresh(true);
  setInterval(()=>refresh(false),30000);
 })();

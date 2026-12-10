@@ -121,13 +121,10 @@ const LINE_CFG=loadLineCfg();
 
 /* 라인 체크박스 렌더 */
 const grid=document.getElementById('line-grid');
-LINE_CFG.forEach(({name,processes})=>{
+LINE_CFG.forEach(({name})=>{
   const div=document.createElement('div');
   div.className='line-chk';
-  const procs=processes.map(p=>
-    `<label class="proc-lbl"><input type="checkbox" data-line="${name}" data-proc="${p}" checked>${p}</label>`
-  ).join('');
-  div.innerHTML=`<span class="line-name">${name}</span><div class="proc-group">${procs}</div>`;
+  div.innerHTML=`<span class="line-name">${name}</span><div class="proc-group"><label class="proc-lbl"><input type="checkbox" data-line="${name}" data-proc="S1" checked>S1</label></div>`;
   grid.appendChild(div);
 });
 

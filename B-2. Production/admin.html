@@ -361,11 +361,6 @@ button.add-btn:hover{background:linear-gradient(135deg,#0A7A70,#086B62);}
   <div class="card">
     <div class="card-ttl" data-i18n="selectLine">เลือกไลน์</div>
     <div class="line-sel-grid" id="lsel"></div>
-    <div class="card-ttl" style="margin-top:14px;" data-i18n="process">กระบวนการ</div>
-    <div class="ptoggle" id="proc-btns">
-      <button class="pbtn on" data-v="S1" onclick="pickProc('S1')">S1</button>
-      <button class="pbtn"    data-v="S2" onclick="pickProc('S2')">S2</button>
-    </div>
   </div>
   <div class="card" id="qr-out">
     <div class="qr-empty" data-i18n="qrHint">เลือกไลน์เพื่อสร้าง QR Code</div>
@@ -559,7 +554,7 @@ function removeProcCfg(i,pi){
 }
 
 let ws, plants=[], expanded=new Set();
-let qrLine='', qrProc='S1';
+let qrLine='';
 
 /* ── 탭 ── */
 function showTab(t){
@@ -723,37 +718,17 @@ function delM(pid,mid){
 }
 
 /* ── QR ── */
-function getLineProcs(lineName){
-  const lc=lineCfg.find(l=>l.name===lineName||l.id===lineName);
-  if(lc){
-    if(lc.processes&&lc.processes.length) return lc.processes;
-    return [lc.hasS1&&'S1',lc.hasS2&&'S2'].filter(Boolean);
-  }
-  return ['S1','S2'];
-}
-function renderProcBtns(){
-  const procs=qrLine?getLineProcs(qrLine):['S1','S2'];
-  if(!procs.includes(qrProc)) qrProc=procs[0]||'S1';
-  document.getElementById('proc-btns').innerHTML=procs.map(p=>
-    `<button class="pbtn${qrProc===p?' on':''}" data-v="${p}" onclick="pickProc('${p}')">${p}</button>`
-  ).join('');
-}
 function renderLSel(){
   const names=lineCfg.length?lineCfg.map(l=>l.name):['L.1','L.2','L.3','L.4','L.5','L.6','L.7','L.9','L.8_IN','L.8_OUT','FGA','Rotary','SDB'];
   document.getElementById('lsel').innerHTML=names.map(l=>
     `<button class="lbtn${qrLine===l?' on':''}" onclick="pickLine('${l}')">${l}</button>`
   ).join('');
 }
-function pickLine(l){qrLine=l;renderLSel();renderProcBtns();genQR();}
-function pickProc(v){
-  qrProc=v;
-  document.querySelectorAll('#proc-btns .pbtn').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
-  genQR();
-}
+function pickLine(l){qrLine=l;renderLSel();genQR();}
 function genQR(){
   if(!qrLine)return;
-  const url=`${WEB_BASE}?line=${encodeURIComponent(qrLine)}&process=${encodeURIComponent(qrProc)}`;
-  const label=`${qrLine} / ${qrProc}`;
+  const url=`${WEB_BASE}?line=${encodeURIComponent(qrLine)}&process=S1`;
+  const label=`${qrLine} / S1`;
   const out=document.getElementById('qr-out');
   out.innerHTML=`
     <div style="font-size:15px;font-weight:800;margin-bottom:14px;letter-spacing:-.01em">${label}</div>
