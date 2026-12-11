@@ -8,7 +8,7 @@
 <title>생산 입력</title>
 <link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css"/>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;700&display=swap" rel="stylesheet">
-<script src="lang.js"></script><link rel="stylesheet" href="production-events.css?v=20261210-ng-simple"><script src="production-events-input.js?v=20261210-stop-history-405" defer></script><script src="production-ng.js?v=20261210-ng-simple" defer></script>
+<script src="lang.js"></script><link rel="stylesheet" href="production-events.css?v=20261211-handoff"><script src="production-events-input.js?v=20261211-handoff" defer></script><script src="production-ng.js?v=20261210-ng-simple" defer></script>
 <script>
 window.LANG='EN';
 const productionTranslate=window.t;
@@ -237,8 +237,9 @@ html,body{background:var(--bg);color:var(--text);min-height:100vh;max-width:480p
 
 <div id="event-status" role="status"></div>
 <div id="event-error" role="alert" hidden></div>
-<div id="entry-menu"><button data-entry="production"><b>01</b><span>Production<small>บันทึกยอดผลิต</small></span></button><button data-entry="changeover"><b>02</b><span>Start Production<small>เริ่มผลิต · ป้อน PCB แรก</small></span></button><button data-entry="stop"><b>03</b><span>Line Stop<small>เวลาหยุด · หมายเหตุ</small></span></button><button data-entry="ng"><b>04</b><span>NG(SCARP)<small>ของเสีย</small></span></button></div>
+<div id="entry-menu"><button data-entry="production"><b>01</b><span>Front · Production<small>บันทึกยอดผลิต · เตรียมรุ่นถัดไป</small></span></button><button data-entry="handoff"><b>02</b><span>Back · Model Change<small>ยืนยันจบรุ่น · เริ่มรุ่นถัดไป</small></span></button><button data-entry="stop"><b>03</b><span>Line Stop<small>เวลาหยุด · หมายเหตุ</small></span></button><button data-entry="ng"><b>04</b><span>NG(SCARP)<small>ของเสีย</small></span></button></div>
 <button id="entry-back" hidden>← เมนู / Menu</button>
+<section id="handoff-panel" hidden><h2>Back · Model Change</h2><p id="handoff-current"></p><p id="handoff-next"></p><button id="handoff-end" type="button" hidden>ยืนยันจบรุ่น / Confirm End</button><label id="handoff-check-label" hidden><input id="handoff-check" type="checkbox"> ยืนยันรุ่นถัดไป / Confirm next model</label><button id="handoff-start" type="button" hidden>เริ่มผลิตรุ่นถัดไป / Start Next Model</button><button id="handoff-initial" type="button" hidden>เริ่มรุ่นแรก / Start First Model</button><p id="handoff-error" role="alert"></p></section>
 <div id="pending-production" hidden><span>Pending entry · Retry the same record</span><button id="retry-production" onclick="submit()">Retry Save</button></div>
 <section id="event-panel" hidden><form id="event-form"><h2 id="event-title"></h2><label>รุ่นปัจจุบัน / Current Model<input id="event-current-model" maxlength="200" required list="current-model-options" autocomplete="off"><datalist id="current-model-options"></datalist></label><div id="event-target-fields"><label>รุ่นที่จะเริ่ม / Start Model</label><button id="event-target-pick" class="start-model-picker" type="button" aria-haspopup="dialog"><span class="mb-left"><span class="mb-plant" id="event-target-plant-name">Plant</span><span class="mb-model empty" id="event-target-model-name">เลือกโรงงานและรุ่น / Select Plant &amp; Model</span></span><span class="mb-arrow">›</span></button></div><label id="event-start-label">เวลาเริ่ม / Start · Bangkok<input id="event-start" type="datetime-local" required></label><div id="event-minutes-label"><label for="event-minutes">เวลาหยุด (นาที) / Stop · Minutes</label><div class="minute-stepper"><input id="event-minutes" type="number" inputmode="numeric" min="1" max="1440" step="1"><div class="minute-arrows"><button id="minutes-up" type="button" aria-label="เพิ่ม 1 นาที / Add 1 minute">▲</button><button id="minutes-down" type="button" aria-label="ลด 1 นาที / Subtract 1 minute">▼</button></div></div></div><label>หมายเหตุ / Remark<textarea id="event-remark" maxlength="1000" rows="3"></textarea></label><p id="event-active"></p><button id="event-save" type="submit">บันทึก / Save</button></form><section id="stop-history" hidden><div class="stop-history-head"><h3>ประวัติ / History</h3><input id="stop-history-date" type="date" aria-label="วันที่ / Date"><button id="stop-history-refresh" type="button">↻</button></div><p id="stop-history-message" role="status"></p><div id="stop-history-list"></div></section></section>
 <section id="ng-panel" hidden>
@@ -283,7 +284,7 @@ html,body{background:var(--bg);color:var(--text);min-height:100vh;max-width:480p
 <button id="recommended-model" hidden></button>
 <div id="edit-model-hint" hidden style="padding:0 15px 8px;color:var(--teal);font-size:12px;font-weight:700">แตะรุ่นด้านบนเพื่อแก้ไข / Tap model above to edit</div>
 <div id="production-start-required" hidden><p>กรุณาบันทึกเวลาเริ่มผลิตก่อน จึงจะบันทึกจำนวนผลิตได้<br>Save Start Production before entering quantity.</p><button id="go-production-start">เริ่มผลิต / Start Production</button></div>
-<label id="model-change-complete"><input id="complete-change" type="checkbox"> จบการผลิตรุ่นนี้ / End Production <small id="change-start-hint"></small></label>
+<label id="model-change-complete"><input id="complete-change" type="checkbox"> ใกล้จบรุ่น / Ending Soon <small id="change-start-hint"></small><button id="next-model-pick" type="button" hidden>เลือกรุ่นถัดไป / Select Next Model ›</button></label>
 <!-- 수량 입력 -->
 <div class="qty-section">
   <div class="qty-display">
@@ -439,7 +440,7 @@ function renderQty(){
   const el=document.getElementById('qty-disp');
   el.textContent=v.toLocaleString();
   el.className='qty-num'+(v===0?' zero':'');
-  const ending=document.getElementById('complete-change').checked||findRecord(editingId)?.productionEnd;
+  const ending=!!findRecord(editingId)?.productionEnd;
   const allowed=!!window.ProductionEventsUI?.canProduce();
   document.getElementById('production-start-required').hidden=document.body.dataset.entryMode!=='production'||allowed;
   document.querySelector('.numpad').classList.toggle('start-locked',!allowed);document.querySelector('.numpad').setAttribute('aria-disabled',String(!allowed));
@@ -690,7 +691,7 @@ function openConfirm(){
   if(pendingProduction){submit();return;}
   if(!window.ProductionEventsUI?.canProduce()){alert('กรุณาบันทึกเวลาเริ่มผลิตและเลือกรุ่นที่กำลังผลิต / Save Start Production and select the active model');return;}
   const now=new Date();
-  const ending=document.getElementById('complete-change').checked;
+  const ending=false,planning=document.getElementById('complete-change').checked;
   const{date,shift,slots}=calcDS(now,ending);
   const isEdit=editingId!==null;
   document.getElementById('cf-title').textContent=isEdit?t('updateConfirm'):t('registerConfirm');
@@ -700,7 +701,7 @@ function openConfirm(){
   document.getElementById('cf-shift').textContent=shift==='day'?t('dayShiftLabel'):t('nightShiftLabel');
   document.getElementById('cf-model').textContent=`${selPlant.name} › ${selModel.name}`;
   document.getElementById('cf-qty').textContent=parseInt(qtyStr).toLocaleString()+' PCS';
-  document.getElementById('cf-production-end').textContent=ending?'จบการผลิต / End Production · '+now.toLocaleTimeString('en-GB',{timeZone:'Asia/Bangkok',hour:'2-digit',minute:'2-digit'}):'จำนวนรอบนี้ ไม่ใช่ยอดสะสม / This entry only, not cumulative';
+  document.getElementById('cf-production-end').textContent=planning?'ใกล้จบรุ่น / Ending Soon · ฝั่งหลังจะยืนยันเวลาจบ / Back confirms actual end':'จำนวนรอบนี้ ไม่ใช่ยอดสะสม / This entry only, not cumulative';
   const select=document.getElementById('cf-slot');
   const original=isEdit?findRecord(editingId):null;
   const run=window.ProductionEventsUI.active();
@@ -728,11 +729,11 @@ function closeConfirm(){document.getElementById('cf-bg').classList.remove('open'
 function onCfBg(e){if(e.target===document.getElementById('cf-bg'))closeConfirm();}
 
 /* ── 전송 ── */
-function submit(){
+async function submit(){
   if(!ws||ws.readyState!==1){alert(t('alertDisconnected'));return;}
   if(pendingProduction){sendPending();return;}
   if(!window.ProductionEventsUI?.canProduce()){alert('กรุณาบันทึกเวลาเริ่มผลิตก่อน / Save Start Production first');return;}
-  const ending=document.getElementById('complete-change').checked||findRecord(editingId)?.productionEnd;
+  const ending=!!findRecord(editingId)?.productionEnd;
   if(!selModel||!selPlant||!(parseInt(qtyStr)>0||ending))return;
   const now=new Date();
   const{date,shift}=calcDS(now,!!ending);
@@ -752,7 +753,10 @@ function submit(){
     rec.prodDate=original.prodDate;rec.shift=original.shift;rec.createdAt=original.createdAt;
   }else{
     rec.productionRunId=window.ProductionEventsUI.active().id;
-    rec.productionEnd=!!document.getElementById('complete-change').checked;
+    rec.productionEnd=false;
+  }
+  if(!isEdit&&document.getElementById('complete-change').checked&&!window.ProductionEventsUI.hasNextModel()){
+    alert('เลือกรุ่นถัดไป / Select Next Model');return;
   }
   pendingProduction=rec;try{sessionStorage.setItem(pendingProductionKey,JSON.stringify(rec));}catch{}
   sendPending();
@@ -760,9 +764,11 @@ function submit(){
 function productionConfirmed(rec){
   if(!pendingProduction||pendingProduction.id!==rec.id)return;
   const isEdit=!pendingProduction.eventEntryNew;
+  const prepareNext=!isEdit&&document.getElementById('complete-change').checked;
   clearTimeout(pendingProductionTimer);pendingProduction=null;try{sessionStorage.removeItem(pendingProductionKey);}catch{}
   document.getElementById('cf-ok').disabled=false;document.getElementById('retry-production').disabled=false;pendingStatus();
   document.getElementById('complete-change').checked=false;
+  if(prepareNext)window.ProductionEventsUI?.prepareNext().catch(e=>alert('Next model: '+e.message));
   closeConfirm();
   document.getElementById('cf-remark').value='';
   toast(isEdit?t('toastUpdated'):t('toastAdded'));

@@ -1,8 +1,8 @@
 'use strict';
 (()=>{
  const $=id=>document.getElementById(id),API=`https://${TUNNEL}/api/production/events`;
- let state={active:null,run:null,currentModel:null},mode='menu',userSelected=false,requestNumber=0,posting=false,ready=false;
- let currentDirty=false,targetSelection=null;
+ let state={active:null,run:null,currentModel:null,handoff:null},mode='menu',userSelected=false,requestNumber=0,posting=false,ready=false;
+ let currentDirty=false,targetSelection=null,nextSelection=null;
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const pendingKey='line-event-pending:'+LINE+':'+PROC;
  let retryBody=null;try{retryBody=JSON.parse(sessionStorage.getItem(pendingKey)||'null');}catch{}
@@ -91,7 +91,17 @@
   $('event-status').textContent=active?`กำลังผลิต / Producing · ${active.toModel} · เริ่ม / Start ${time(active.start)}`:'';
   $('complete-change').disabled=!active||editingId!==null;
   if(!active||editingId!==null)$('complete-change').checked=false;
-  $('change-start-hint').textContent=active?'ติ๊กเฉพาะเมื่อรุ่นนี้จบ ใส่จำนวนที่ยังไม่ได้บันทึก / Tick only when this model ends. Enter remaining unreported quantity.':'กรุณาบันทึกเวลาเริ่มผลิตก่อน / Save Start Production first';
+  $('change-start-hint').textContent=active?'เลือกก่อนจบรุ่น · ฝั่งหลังจะยืนยันเวลาจบจริง / Select before finish; back confirms actual end.':'กรุณาบันทึกเวลาเริ่มผลิตก่อน / Save Start Production first';
+  $('next-model-pick').hidden=!$('complete-change').checked||!active||editingId!==null;
+  $('next-model-pick').textContent=nextSelection?`Next · ${nextSelection.plantName} / ${nextSelection.modelName} ›`:'เลือกรุ่นถัดไป / Select Next Model ›';
+  if(state.handoff&&active)$('event-status').textContent+=`\nใกล้จบรุ่น / Ending Soon → ${state.handoff.nextModel.modelName}`;
+  $('handoff-current').textContent=active?`Now · ${active.toModel} · ${time(active.start)}`:state.handoff?.end_at?`Ended · ${time(state.handoff.end_at)}`:'No active model';
+  $('handoff-next').textContent=state.handoff?`Next · ${state.handoff.nextModel.plantName} / ${state.handoff.nextModel.modelName}`:active?'Waiting for front to select next model':'Start the first model';
+  $('handoff-end').hidden=!(active&&state.handoff&&!state.handoff.end_at);
+  $('handoff-check-label').hidden=!(state.handoff?.end_at&&!active);
+  $('handoff-start').hidden=!(state.handoff?.end_at&&!active);
+  $('handoff-start').disabled=posting||!$('handoff-check').checked;
+  $('handoff-initial').hidden=!!active||!!state.handoff;
   $('go-production-start').textContent=active?'เลือกรุ่นที่กำลังผลิต / Use active model':'เริ่มผลิต / Start Production';
   $('production-start-required').hidden=mode!=='production'||canProduce();
   renderQty();
@@ -107,7 +117,7 @@
   catch(e){ready=false;paint();error('Events: '+e.message);}
  }
  function show(next){
-  mode=next;document.body.dataset.entryMode=mode;$('entry-menu').hidden=mode!=='menu';$('entry-back').hidden=mode==='menu';$('event-panel').hidden=!['changeover','stop'].includes(mode);$('stop-history').hidden=mode!=='stop';error('');
+  mode=next;document.body.dataset.entryMode=mode;$('entry-menu').hidden=mode!=='menu';$('entry-back').hidden=mode==='menu';$('handoff-panel').hidden=mode!=='handoff';$('event-panel').hidden=!['changeover','stop'].includes(mode);$('stop-history').hidden=mode!=='stop';error('');
   currentDirty=false;
   $('event-title').textContent=mode==='stop'?'หยุดไลน์ / Line Stop':'เริ่มผลิต / Start Production';$('event-start-label').hidden=mode!=='changeover';$('event-start').required=mode==='changeover';$('event-minutes-label').hidden=mode!=='stop';$('event-minutes').required=mode==='stop';
   $('event-target-fields').hidden=mode!=='changeover';
@@ -122,6 +132,25 @@
   if(mode==='stop'){if(!$('stop-history-date').value)$('stop-history-date').value=stopDay();loadStopHistory();}
  }
  $('entry-menu').onclick=e=>{const b=e.target.closest('[data-entry]');if(b)show(b.dataset.entry);};$('entry-back').onclick=()=>{if(!posting)show('menu');};
+ $('complete-change').onchange=()=>{paint();renderQty();};
+ $('next-model-pick').onclick=()=>openSheet((plant,model)=>{nextSelection={plantId:plant.id,plantName:plant.name,modelId:model.id,modelName:model.name};paint();},nextSelection?{id:nextSelection.modelId,name:nextSelection.modelName}:null);
+ $('handoff-check').onchange=paint;
+ $('handoff-initial').onclick=()=>show('changeover');
+ $('handoff-end').onclick=async()=>{
+  if(posting||!state.run||!state.handoff)return;
+  if(!confirm(`ยืนยันจบรุ่น / Confirm End\n${state.run.toModel} → ${state.handoff.nextModel.modelName}`))return;
+  posting=true;paint();$('handoff-error').textContent='';
+  try{await api('/handoff/end',{line:LINE,process:PROC,runId:state.handoff.run_id});await refresh(false);toast('จบรุ่นแล้ว / End confirmed');}
+  catch(e){$('handoff-error').textContent=e.message;await refresh(false);}finally{posting=false;paint();}
+ };
+ $('handoff-start').onclick=async()=>{
+  if(posting||!state.handoff?.end_at||!$('handoff-check').checked)return;
+  posting=true;paint();$('handoff-error').textContent='';
+  const key='handoff-start:'+LINE+':'+PROC+':'+state.handoff.run_id;
+  let id=sessionStorage.getItem(key);if(!id){id=crypto.randomUUID();sessionStorage.setItem(key,id);}
+  try{await api('/handoff/start',{id,line:LINE,process:PROC,runId:state.handoff.run_id});sessionStorage.removeItem(key);$('handoff-check').checked=false;await refresh(false);show('menu');toast('เริ่มผลิตแล้ว / Started');}
+  catch(e){$('handoff-error').textContent=e.message;await refresh(false);}finally{posting=false;paint();}
+ };
  $('recommended-model').onclick=()=>{userSelected=true;applyModel();};
  $('event-current-model').oninput=()=>{currentDirty=true;};
  $('event-target-pick').onclick=()=>{
@@ -159,8 +188,24 @@
   return ready&&!!state.run&&state.run.toModel===selModel?.name&&state.run.targetModel?.plantId===selPlant?.id;
  }
  $('go-production-start').onclick=()=>{if(state.run){applyModel();paint();}else show('changeover');};
- $('complete-change').onchange=()=>renderQty();
- window.ProductionEventsUI={refresh,active:()=>state.run,canProduce,selected:()=>{userSelected=true;},resetSelection:()=>{userSelected=false;applyModel();}};
+ const planKey='handoff-prepare:'+LINE+':'+PROC;
+ async function prepareNext(){
+  if(!nextSelection)throw new Error('เลือกรุ่นถัดไป / Select Next Model');
+  if(!state.run)throw new Error('Current model changed. Reload.');
+  const body={line:LINE,process:PROC,runId:state.run.id,nextModel:nextSelection};
+  try{sessionStorage.setItem(planKey,JSON.stringify(body));}catch{}
+  await api('/handoff/prepare',body);
+  try{sessionStorage.removeItem(planKey);}catch{}
+  await refresh(false);
+ }
+ async function retryPrepared(){
+  let body;try{body=JSON.parse(sessionStorage.getItem(planKey)||'null');}catch{}
+  if(!body)return;
+  try{await api('/handoff/prepare',body);sessionStorage.removeItem(planKey);await refresh(false);}
+  catch(e){if(e.status===409){sessionStorage.removeItem(planKey);await refresh(false);}else error('Next model pending: '+e.message);}
+ }
+ window.ProductionEventsUI={refresh,active:()=>state.run,canProduce,hasNextModel:()=>!!nextSelection,prepareNext,selected:()=>{userSelected=true;},resetSelection:()=>{userSelected=false;applyModel();}};
  if(retryBody)show(retryBody.kind);else refresh(true);
+ retryPrepared();
  setInterval(()=>refresh(false),30000);
 })();
