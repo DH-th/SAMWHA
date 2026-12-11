@@ -2,7 +2,7 @@
 (()=>{
  const $=id=>document.getElementById(id),API=`https://${TUNNEL}/api/production/events`;
  let state={active:null,run:null,currentModel:null,handoff:null},mode='menu',userSelected=false,requestNumber=0,posting=false,ready=false;
- let currentDirty=false,targetSelection=null,nextSelection=null,endTimer=null;
+ let currentDirty=false,targetSelection=null,nextSelection=null;
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const pendingKey='line-event-pending:'+LINE+':'+PROC;
  let retryBody=null;try{retryBody=JSON.parse(sessionStorage.getItem(pendingKey)||'null');}catch{}
@@ -95,13 +95,12 @@
   $('handoff-next').textContent=state.handoff?.nextModel?state.handoff.nextModel.modelName:'Waiting for Front / รอด้านหน้า';
   $('handoff-start').hidden=!(state.handoff?.end_at&&state.handoff?.nextModel&&!active);
   $('handoff-start').disabled=posting;
-  const waitingEnd=!!state.handoff?.end_at&&Date.now()<Date.parse(state.handoff.end_at);
   $('first-board-panel').hidden=mode!=='production'||!!state.run;
   document.body.classList.toggle('awaiting-first-board',!state.run);
-  $('first-board-hint').textContent=waitingEnd?`End Model · ${time(state.handoff.end_at)} · Wait 5 min / รอ 5 นาที`:state.handoff?.nextModel?'▶ Model registered · Back: press Start Production / รอด้านหลัง':'เลือกรุ่นเมื่อเริ่มบอร์ดแรก / Select model when the first board enters.';
+  $('first-board-hint').textContent=state.handoff?.nextModel?'▶ Model registered · Back: press Start Production / รอด้านหลัง':'เลือกรุ่นเมื่อเริ่มบอร์ดแรก / Select model when the first board enters.';
   $('first-model-pick').textContent=nextSelection?`${nextSelection.plantName} / ${nextSelection.modelName} ›`:'เลือกโมเดล / Select Model ›';
-  $('first-model-pick').disabled=posting||waitingEnd;
-  $('first-board-save').disabled=posting||waitingEnd||!nextSelection;
+  $('first-model-pick').disabled=posting;
+  $('first-board-save').disabled=posting||!nextSelection;
   $('go-production-start').textContent=active?'เลือกรุ่นที่กำลังผลิต / Use active model':'เริ่มผลิต / Start Production';
   $('production-start-required').hidden=mode!=='production'||canProduce();
   renderQty();
@@ -113,7 +112,7 @@
  }
  async function refresh(recommend=false){
   const n=++requestNumber;
-  try{const result=await api(`/state?line=${encodeURIComponent(LINE)}&process=${encodeURIComponent(PROC)}`);if(n!==requestNumber)return;state=result;ready=true;clearTimeout(endTimer);const left=Date.parse(state.handoff?.end_at)-Date.now();if(left>0)endTimer=setTimeout(paint,left+100);paint();if(recommend&&!userSelected&&qtyStr==='0')applyModel();}
+  try{const result=await api(`/state?line=${encodeURIComponent(LINE)}&process=${encodeURIComponent(PROC)}`);if(n!==requestNumber)return;state=result;ready=true;paint();if(recommend&&!userSelected&&qtyStr==='0')applyModel();}
   catch(e){ready=false;paint();error('Events: '+e.message);}
  }
  function show(next){
