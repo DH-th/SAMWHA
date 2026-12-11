@@ -46,15 +46,11 @@ body.awaiting-first-board[data-entry-mode="production"] .summary,body.awaiting-f
 #handoff-panel .board-action .board-icon{font-size:30px;letter-spacing:-6px;white-space:nowrap;min-width:75px;text-align:center}
 #handoff-panel .board-action span:last-child{font-size:21px;line-height:1.2}
 #handoff-panel .board-action small{display:block;margin-top:6px;font-size:13px;font-weight:600}
-#handoff-panel .board-end{background:#b93b32;color:#fff}
 #handoff-panel .board-start{background:#087d5d;color:#fff}
 #handoff-panel{margin:12px 14px;padding:20px;border:1px solid #dce5ea;border-radius:16px;background:#fff;color:#17323c}
 #handoff-panel h2{font-size:21px;margin:0 0 16px}
 #handoff-panel p{font-size:15px;overflow-wrap:anywhere}
 #handoff-next{padding:16px;border-radius:10px;background:#eef8f5;font-weight:800}
-#handoff-panel button,#next-model-pick{padding:12px;border:0;border-radius:9px;background:#0d9488;color:#fff;font:inherit;font-weight:700;cursor:pointer}
+#handoff-panel button{padding:12px;border:0;border-radius:9px;background:#0d9488;color:#fff;font:inherit;font-weight:700;cursor:pointer}
 #handoff-panel button{width:100%;margin:8px 0}
-#handoff-check-label{display:flex;align-items:center;gap:9px;margin:16px 0;font-size:14px;font-weight:700}
-#handoff-check{width:20px;height:20px}
 #handoff-error{color:#9d3d21}
-#next-model-pick{display:block;width:100%;margin-top:10px;text-align:left;background:#fff;color:#14685f;border:1px solid #c9dedb}

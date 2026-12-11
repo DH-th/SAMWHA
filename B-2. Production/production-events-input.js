@@ -2,7 +2,7 @@
 (()=>{
  const $=id=>document.getElementById(id),API=`https://${TUNNEL}/api/production/events`;
  let state={active:null,run:null,currentModel:null,handoff:null},mode='menu',userSelected=false,requestNumber=0,posting=false,ready=false;
- let currentDirty=false,targetSelection=null,nextSelection=null;
+ let currentDirty=false,targetSelection=null,nextSelection=null,endTimer=null;
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const pendingKey='line-event-pending:'+LINE+':'+PROC;
  let retryBody=null;try{retryBody=JSON.parse(sessionStorage.getItem(pendingKey)||'null');}catch{}
@@ -91,20 +91,17 @@
   $('event-status').textContent=active?`กำลังผลิต / Producing · ${active.toModel} · เริ่ม / Start ${time(active.start)}`:'';
   $('complete-change').disabled=!active||editingId!==null;
   if(!active||editingId!==null)$('complete-change').checked=false;
-  $('change-start-hint').textContent=active?'ติ๊กเมื่อป้อนบอร์ดสุดท้าย / Check when the last board enters.':'กรุณาบันทึกเวลาเริ่มผลิตก่อน / Save Start Production first';
-  if(state.handoff&&active)$('event-status').textContent+='\n■ Last board marked · รอบอร์ดสุดท้ายถึงด้านหลัง';
-  $('handoff-current').textContent=active?`Now · ${active.toModel} · ${time(active.start)}`:state.handoff?.end_at?`Ended · ${time(state.handoff.end_at)}`:'No active model';
-  $('handoff-next').textContent=state.handoff?.nextModel?`▶ First board · ${state.handoff.nextModel.plantName} / ${state.handoff.nextModel.modelName}`:state.handoff?.end_at?'Waiting for first board / รอบอร์ดแรกจากด้านหน้า':active?'Waiting for last board / รอบอร์ดสุดท้าย':'Start the first model';
-  $('handoff-end').hidden=!(active&&state.handoff&&!state.handoff.end_at);
-  $('handoff-end').disabled=posting;
+  $('change-start-hint').textContent=active?'Save quantity → end time +5 min / บันทึกจำนวน → เวลาจบ +5 นาที':'กรุณาบันทึกเวลาเริ่มผลิตก่อน / Save Start Production first';
+  $('handoff-next').textContent=state.handoff?.nextModel?state.handoff.nextModel.modelName:'Waiting for Front / รอด้านหน้า';
   $('handoff-start').hidden=!(state.handoff?.end_at&&state.handoff?.nextModel&&!active);
   $('handoff-start').disabled=posting;
-  $('handoff-initial').hidden=!!active||!!state.handoff;
-  $('first-board-panel').hidden=mode!=='production'||!state.handoff?.end_at||!!state.run;
-  document.body.classList.toggle('awaiting-first-board',!!state.handoff?.end_at&&!state.run);
-  $('first-board-hint').textContent=state.handoff?.nextModel?'▶ First board registered · Back: press Start Production on arrival / บันทึกบอร์ดแรกแล้ว รอด้านหลัง':'เลือกรุ่นเมื่อป้อนบอร์ดแรก / Select model when the first board enters.';
+  const waitingEnd=!!state.handoff?.end_at&&Date.now()<Date.parse(state.handoff.end_at);
+  $('first-board-panel').hidden=mode!=='production'||!!state.run;
+  document.body.classList.toggle('awaiting-first-board',!state.run);
+  $('first-board-hint').textContent=waitingEnd?`End Model · ${time(state.handoff.end_at)} · Wait 5 min / รอ 5 นาที`:state.handoff?.nextModel?'▶ Model registered · Back: press Start Production / รอด้านหลัง':'เลือกรุ่นเมื่อเริ่มบอร์ดแรก / Select model when the first board enters.';
   $('first-model-pick').textContent=nextSelection?`${nextSelection.plantName} / ${nextSelection.modelName} ›`:'เลือกโมเดล / Select Model ›';
-  $('first-board-save').disabled=posting||!nextSelection;
+  $('first-model-pick').disabled=posting||waitingEnd;
+  $('first-board-save').disabled=posting||waitingEnd||!nextSelection;
   $('go-production-start').textContent=active?'เลือกรุ่นที่กำลังผลิต / Use active model':'เริ่มผลิต / Start Production';
   $('production-start-required').hidden=mode!=='production'||canProduce();
   renderQty();
@@ -116,7 +113,7 @@
  }
  async function refresh(recommend=false){
   const n=++requestNumber;
-  try{const result=await api(`/state?line=${encodeURIComponent(LINE)}&process=${encodeURIComponent(PROC)}`);if(n!==requestNumber)return;state=result;ready=true;paint();if(recommend&&!userSelected&&qtyStr==='0')applyModel();}
+  try{const result=await api(`/state?line=${encodeURIComponent(LINE)}&process=${encodeURIComponent(PROC)}`);if(n!==requestNumber)return;state=result;ready=true;clearTimeout(endTimer);const left=Date.parse(state.handoff?.end_at)-Date.now();if(left>0)endTimer=setTimeout(paint,left+100);paint();if(recommend&&!userSelected&&qtyStr==='0')applyModel();}
   catch(e){ready=false;paint();error('Events: '+e.message);}
  }
  function show(next){
@@ -138,18 +135,10 @@
  $('complete-change').onchange=()=>{paint();renderQty();};
  $('first-model-pick').onclick=()=>openSheet((plant,model)=>{nextSelection={plantId:plant.id,plantName:plant.name,modelId:model.id,modelName:model.name};paint();},nextSelection?{id:nextSelection.modelId,name:nextSelection.modelName}:null);
  $('first-board-save').onclick=async()=>{
-  if(posting||!state.handoff?.end_at||!nextSelection)return;
+  if(posting||!nextSelection||state.run)return;
   posting=true;paint();$('first-board-error').textContent='';
-  try{await api('/handoff/first',{line:LINE,process:PROC,runId:state.handoff.run_id,nextModel:nextSelection});await refresh(false);toast('บันทึกบอร์ดแรกแล้ว / First board registered');}
+  try{await api('/handoff/first',{line:LINE,process:PROC,runId:state.handoff?.run_id||'initial',nextModel:nextSelection});await refresh(false);toast('บันทึกบอร์ดแรกแล้ว / Model registered');}
   catch(e){$('first-board-error').textContent=e.message;await refresh(false);}finally{posting=false;paint();}
- };
- $('handoff-initial').onclick=()=>show('changeover');
- $('handoff-end').onclick=async()=>{
-  if(posting||!state.run||!state.handoff)return;
-  if(!confirm(`■ Last board · ${state.run.toModel}\nEnd Production / จบการผลิต?`))return;
-  posting=true;paint();$('handoff-error').textContent='';
-  try{await api('/handoff/end',{line:LINE,process:PROC,runId:state.handoff.run_id});await refresh(false);toast('จบรุ่นแล้ว / End confirmed');}
-  catch(e){$('handoff-error').textContent=e.message;await refresh(false);}finally{posting=false;paint();}
  };
  $('handoff-start').onclick=async()=>{
   if(posting||!state.handoff?.end_at||!state.handoff?.nextModel)return;
@@ -196,23 +185,7 @@
   return ready&&!!state.run&&state.run.toModel===selModel?.name&&state.run.targetModel?.plantId===selPlant?.id;
  }
  $('go-production-start').onclick=()=>{if(state.run){applyModel();paint();}else show('changeover');};
- const planKey='handoff-prepare:'+LINE+':'+PROC;
- async function prepareNext(){
-  if(!state.run)throw new Error('Current model changed. Reload.');
-  const body={line:LINE,process:PROC,runId:state.run.id};
-  try{sessionStorage.setItem(planKey,JSON.stringify(body));}catch{}
-  await api('/handoff/prepare',body);
-  try{sessionStorage.removeItem(planKey);}catch{}
-  await refresh(false);
- }
- async function retryPrepared(){
-  let body;try{body=JSON.parse(sessionStorage.getItem(planKey)||'null');}catch{}
-  if(!body)return;
-  try{await api('/handoff/prepare',body);sessionStorage.removeItem(planKey);await refresh(false);}
-  catch(e){if(e.status===409){sessionStorage.removeItem(planKey);await refresh(false);}else error('Next model pending: '+e.message);}
- }
- window.ProductionEventsUI={refresh,active:()=>state.run,canProduce,prepareNext,selected:()=>{userSelected=true;},resetSelection:()=>{userSelected=false;applyModel();}};
+ window.ProductionEventsUI={refresh,active:()=>state.run,canProduce,selected:()=>{userSelected=true;},resetSelection:()=>{userSelected=false;applyModel();}};
  if(retryBody)show(retryBody.kind);else refresh(true);
- retryPrepared();
  setInterval(()=>refresh(false),30000);
 })();
