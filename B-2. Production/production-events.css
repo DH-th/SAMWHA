@@ -35,6 +35,19 @@ body[data-entry-mode]:not([data-entry-mode="production"]) .summary,body[data-ent
 .stop-history-remark{grid-column:1;overflow-wrap:anywhere;font-size:12px;color:#516674}
 #event-panel .stop-history-delete{grid-column:2;grid-row:1 / span 3;align-self:center;padding:8px 10px;background:#fff0ec;color:#a94025;border:1px solid #f0c7bc;font-size:12px}
 body[data-entry-mode="ng"] #hdr-process-cell{display:none}
+#first-board-panel{margin:12px 14px;padding:20px;border:1px solid #b7dfd4;border-radius:16px;background:#f4fbf8;color:#17323c}
+#first-board-panel h2{margin:0 0 12px;font-size:20px}
+#first-board-panel p{font-size:13px;line-height:1.5}
+#first-board-panel button{display:block;width:100%;margin:10px 0;padding:14px;border:1px solid #b7d9ce;border-radius:10px;background:#fff;color:#11685d;font:inherit;font-weight:800;text-align:left}
+#first-board-panel #first-board-save{background:#0b8268;color:#fff;text-align:center}
+#first-board-error{color:#9d3d21}
+body.awaiting-first-board[data-entry-mode="production"] .summary,body.awaiting-first-board[data-entry-mode="production"] .model-bar,body.awaiting-first-board[data-entry-mode="production"] .qty-section,body.awaiting-first-board[data-entry-mode="production"] .records-section,body.awaiting-first-board[data-entry-mode="production"] .submit-wrap,body.awaiting-first-board[data-entry-mode="production"] #model-change-complete,body.awaiting-first-board[data-entry-mode="production"] #production-start-required{display:none!important}
+#handoff-panel .board-action{display:flex;align-items:center;justify-content:center;gap:16px;min-height:112px;padding:18px;border-radius:16px;text-align:left;box-shadow:0 8px 20px #112a301a}
+#handoff-panel .board-action .board-icon{font-size:30px;letter-spacing:-6px;white-space:nowrap;min-width:75px;text-align:center}
+#handoff-panel .board-action span:last-child{font-size:21px;line-height:1.2}
+#handoff-panel .board-action small{display:block;margin-top:6px;font-size:13px;font-weight:600}
+#handoff-panel .board-end{background:#b93b32;color:#fff}
+#handoff-panel .board-start{background:#087d5d;color:#fff}
 #handoff-panel{margin:12px 14px;padding:20px;border:1px solid #dce5ea;border-radius:16px;background:#fff;color:#17323c}
 #handoff-panel h2{font-size:21px;margin:0 0 16px}
 #handoff-panel p{font-size:15px;overflow-wrap:anywhere}
