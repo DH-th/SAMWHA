@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Production · Line Stop</title>
-<link rel="stylesheet" href="line-events.css?v=20261210-average"><script src="line-events.js?v=20261210-average" defer></script>
+<link rel="stylesheet" href="line-events.css?v=20261211-average-first"><script src="line-events.js?v=20261210-average" defer></script>
 </head>
 <body>
 <header><a href="table.html">← Production</a><h1>Production · Line Stop</h1><button id="export-events" disabled>CSV ↓</button></header>
 <main>
 <section class="filters"><label>วันที่ / Date<input id="date" type="date"></label><label>Line<input id="line" list="event-lines" placeholder="ทุกไลน์ / All lines"><datalist id="event-lines"></datalist></label><button id="today">Today</button><button id="load-events" class="primary">ค้นหา / Search</button></section>
 <p class="note">วันผลิต / Production day 08:00–08:00 · Bangkok · S1</p><p id="event-message" role="status"></p>
-<section class="metrics"><article><span>Model Change</span><strong id="change-count">—</strong><small>ครั้ง / Count</small></article><article><span>Change Time</span><strong id="change-time">—</strong><small>นาที / min · Avg <span id="change-average">—</span> min</small></article><article><span>Line Stop</span><strong id="stop-count">—</strong><small>ครั้ง / Count</small></article><article><span>Stop Time</span><strong id="stop-time">—</strong><small>นาที / min</small></article></section>
+<section class="metrics"><article><span>Model Change</span><strong id="change-count">—</strong><small>ครั้ง / Count</small></article><article><span>Change Time</span><strong id="change-average">—</strong><small>Avg · min</small><small class="change-total">Total · <b id="change-time">—</b> min</small></article><article><span>Line Stop</span><strong id="stop-count">—</strong><small>ครั้ง / Count</small></article><article><span>Stop Time</span><strong id="stop-time">—</strong><small>นาที / min</small></article></section>
 <section class="panel"><h2>라인별 / By Line</h2><div class="scroll"><table class="line-table"><thead><tr><th>Line</th><th>Model Change · Count</th><th>Change · min</th><th>Avg · min</th><th>Line Stop · Count</th><th>Stop · min</th></tr></thead><tbody id="line-totals"></tbody></table></div></section>
 <section class="panel"><h2>모델 교체 / Model Change</h2><div class="scroll"><table><thead><tr><th>Line</th><th>Previous Model</th><th>End</th><th>Next Model</th><th>Start</th><th>Gap · min</th></tr></thead><tbody id="change-records"></tbody></table></div></section>
 <section class="panel"><h2>라인 정지 / Line Stop</h2><div class="scroll"><table><thead><tr><th>Line</th><th>Model</th><th>Start</th><th>End</th><th>Stop · min</th><th>Remark</th></tr></thead><tbody id="stop-records"></tbody></table></div></section>
