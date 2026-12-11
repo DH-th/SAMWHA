@@ -42,9 +42,12 @@
   }catch(e){if(request===stopHistoryRequest)$('stop-history-message').textContent='History: '+e.message;}
  }
  async function deleteStop(row){
-  if(posting||stopDeleting||!confirm(`ลบรายการหยุดไลน์? / Delete Line Stop?\n${row.model||'—'} · ${row.minutes} min · ${stopStamp(row.end)}`))return;
+  if(posting||stopDeleting)return;
+  const password=prompt(`ลบรายการหยุดไลน์ / Delete Line Stop\n${row.model||'—'} · ${row.minutes} min · ${stopStamp(row.end)}\nPassword`);
+  if(password===null)return;
+  if(password!=='0000'){$('stop-history-message').textContent='Invalid password / รหัสผ่านไม่ถูกต้อง';return;}
   stopDeleting=true;
-  try{await api('/stops/delete',{id:row.id,line:LINE,process:PROC});await loadStopHistory();toast('ลบแล้ว / Deleted');}
+  try{await api('/stops/delete',{id:row.id,line:LINE,process:PROC,password});await loadStopHistory();toast('ลบแล้ว / Deleted');}
   catch(e){$('stop-history-message').textContent=e.status===404||e.status===405?'Delete: server update required':'Delete: '+e.message;}
   finally{stopDeleting=false;}
  }

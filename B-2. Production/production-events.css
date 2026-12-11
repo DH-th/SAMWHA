@@ -41,7 +41,7 @@ body[data-entry-mode="ng"] #hdr-process-cell{display:none}
 #first-board-panel button{display:block;width:100%;margin:10px 0;padding:14px;border:1px solid #b7d9ce;border-radius:10px;background:#fff;color:#11685d;font:inherit;font-weight:800;text-align:left}
 #first-board-panel #first-board-save{background:#0b8268;color:#fff;text-align:center}
 #first-board-error{color:#9d3d21}
-body.awaiting-first-board[data-entry-mode="production"] .summary,body.awaiting-first-board[data-entry-mode="production"] .model-bar,body.awaiting-first-board[data-entry-mode="production"] .qty-section,body.awaiting-first-board[data-entry-mode="production"] .records-section,body.awaiting-first-board[data-entry-mode="production"] .submit-wrap,body.awaiting-first-board[data-entry-mode="production"] #model-change-complete,body.awaiting-first-board[data-entry-mode="production"] #production-start-required{display:none!important}
+body.awaiting-first-board[data-entry-mode="production"] .summary,body.awaiting-first-board[data-entry-mode="production"] .model-bar,body.awaiting-first-board[data-entry-mode="production"] .qty-section,body.awaiting-first-board[data-entry-mode="production"] .submit-wrap,body.awaiting-first-board[data-entry-mode="production"] #model-change-complete,body.awaiting-first-board[data-entry-mode="production"] #production-start-required{display:none!important}
 #handoff-panel .board-action{display:flex;align-items:center;justify-content:center;gap:16px;min-height:112px;padding:18px;border-radius:16px;text-align:left;box-shadow:0 8px 20px #112a301a}
 #handoff-panel .board-action .board-icon{font-size:30px;letter-spacing:-6px;white-space:nowrap;min-width:75px;text-align:center}
 #handoff-panel .board-action span:last-child{font-size:21px;line-height:1.2}

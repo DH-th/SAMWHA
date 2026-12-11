@@ -8,7 +8,7 @@
 <title>생산 입력</title>
 <link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css"/>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;700&display=swap" rel="stylesheet">
-<script src="lang.js"></script><link rel="stylesheet" href="production-events.css?v=20261211-no-wait"><script src="production-events-input.js?v=20261211-no-wait" defer></script><script src="production-ng.js?v=20261210-ng-simple" defer></script>
+<script src="lang.js"></script><link rel="stylesheet" href="production-events.css?v=20261211-history-delete"><script src="production-events-input.js?v=20261211-history-delete" defer></script><script src="production-ng.js?v=20261210-ng-simple" defer></script>
 <script>
 window.LANG='EN';
 const productionTranslate=window.t;
@@ -124,6 +124,7 @@ html,body{background:var(--bg);color:var(--text);min-height:100vh;max-width:480p
   background:var(--accent-bg);color:var(--accent);font-size:11px;font-weight:800;
   cursor:pointer;flex-shrink:0;}
 .rec-edit:active{background:var(--accent);color:#fff;}
+.rec-delete{padding:5px 8px;border:1px solid #e6b8b4;border-radius:7px;background:#fff2f1;color:#a8322b;font-size:11px;font-weight:800;cursor:pointer;flex-shrink:0;}
 .rec-empty{text-align:center;padding:16px;color:var(--muted);font-size:12px;font-weight:600;}
 
 /* ── submit ── */
@@ -417,6 +418,7 @@ async function loadHistoryDate(date){
   }catch(error){if(historyDate===date){historyRecords=[];toast('History: '+error.message);renderRecords();}}
 }
 let editingId=null,pendingProduction=null,pendingProductionTimer=null;
+let pendingDeleteId=null,pendingDeleteTimer=null;
 const pendingProductionKey='prod_pending:'+LINE+':'+PROC;
 try{pendingProduction=JSON.parse(sessionStorage.getItem(pendingProductionKey)||'null');}catch{}
 function pendingStatus(){document.body.classList.toggle('pending-entry',!!pendingProduction);document.getElementById('pending-production').hidden=!pendingProduction;}
@@ -513,8 +515,23 @@ function renderRecords(){
       <div class="rec-model">${r.modelName||''}</div>
       <div class="rec-qty">${(r.qty||0).toLocaleString()}</div>
       <button class="rec-edit" onclick="startEdit('${r.id}')">${editingId===r.id?'✓':t('editBtn')}</button>
+      <button class="rec-delete" onclick="deleteHistory('${r.id}')" aria-label="Delete / ลบ">✕</button>
     </div>`;
   }).join('');
+}
+
+function deleteHistory(id){
+  if(pendingProduction||pendingDeleteId)return;
+  const rec=findRecord(id);
+  if(!rec||rec.line!==LINE||rec.process!=='S1')return;
+  if(!ws||ws.readyState!==1){alert(t('alertDisconnected'));return;}
+  const password=prompt(`ลบประวัติการผลิต / Delete Production History\n${rec.modelName||'—'} · ${rec.qty||0} PCS · ${rec.prodDate}\nPassword`);
+  if(password===null)return;
+  if(password!=='0000'){alert('Invalid password / รหัสผ่านไม่ถูกต้อง');return;}
+  pendingDeleteId=id;
+  ws.send(JSON.stringify({type:'DELETE_PRODUCTION',id,prodDate:rec.prodDate,line:LINE,process:'S1',password}));
+  clearTimeout(pendingDeleteTimer);
+  pendingDeleteTimer=setTimeout(()=>{if(pendingDeleteId===id){pendingDeleteId=null;toast('Delete not confirmed. Refresh History.');}},15000);
 }
 
 /* ── 수정 모드 ── */
@@ -805,7 +822,10 @@ function connect(){
       }catch(_){}
       window.ProductionEventsUI?.refresh(true);
     }
-    else if(msg.type==='PRODUCTION_ERROR'){if(pendingProduction?.id===msg.id)productionFailed(msg.error,msg.quantitySaved);}
+    else if(msg.type==='PRODUCTION_ERROR'){
+      if(pendingProduction?.id===msg.id)productionFailed(msg.error,msg.quantitySaved);
+      if(pendingDeleteId===msg.id){clearTimeout(pendingDeleteTimer);pendingDeleteId=null;alert(msg.error||'Delete failed');}
+    }
     else if(msg.type==='INIT_PRODUCTION'){records=msg.data||[];viewDate=msg.prodDate||'';if(!historyDate){historyDate=viewDate;document.getElementById('rec-date').value=viewDate;}updateSummary();}
     else if(msg.type==='PRODUCTION_ADDED'){
       const i=records.findIndex(r=>r.id===msg.record.id);
@@ -814,7 +834,12 @@ function connect(){
       if(historyIndex>-1)historyRecords[historyIndex]=msg.record;
       updateSummary();productionConfirmed(msg.record);window.ProductionEventsUI?.refresh(false);
     }
-    else if(msg.type==='PRODUCTION_DELETED'){records=records.filter(r=>r.id!==msg.id);updateSummary();}
+    else if(msg.type==='PRODUCTION_DELETED'){
+      records=records.filter(r=>r.id!==msg.id);historyRecords=historyRecords.filter(r=>r.id!==msg.id);
+      if(pendingDeleteId===msg.id){clearTimeout(pendingDeleteTimer);pendingDeleteId=null;toast('ลบแล้ว / Deleted');}
+      if(editingId===msg.id)cancelEdit();
+      updateSummary();window.ProductionEventsUI?.refresh(false);
+    }
   };
   ws.onclose=()=>{
     document.getElementById('offline').style.display='';
