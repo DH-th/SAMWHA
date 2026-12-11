@@ -414,7 +414,7 @@ tr.g-start td:last-child,tr.g-mid td:last-child,tr.g-end td:last-child{border-ri
   font-size:11px;font-weight:700;background:var(--surface2);color:var(--muted);cursor:pointer;font-family:inherit;}
 .lang-btn.active{background:var(--accent);color:#fff;border-color:var(--accent);}
 </style>
-<script src="model-runs.js?v=20261102-hourly-3"></script><script src="scan-status.js?v=20261102-readonly-2" defer></script></head>
+<script src="model-runs.js?v=20261102-hourly-3"></script><script src="scan-status.js?v=20261211-l56" defer></script></head>
 <body>
 <div id="ov"><div class="sp"></div><p data-i18n="connecting">กำลังเชื่อมต่อ</p></div>
 
@@ -596,7 +596,9 @@ const MAIN_LINES=_tbl.main.slice(0,8);
 const EXTRA_LINES=_tbl.extra.slice(0,2);
 const LINES=[...MAIN_LINES,...EXTRA_LINES];
 const S1_HIDDEN_LINES=new Set(['L.7','L.9','L.7_Display','Rotary','SDB']);
-const visibleLines=(process=viewProc)=>LINES.filter(line=>process!=='S1'||!S1_HIDDEN_LINES.has(line));
+const S2_HIDDEN_LINES=new Set(['L.6']);
+const visibleLines=(process=viewProc)=>LINES.filter(line=>process==='S1'?!S1_HIDDEN_LINES.has(line):process==='S2'?!S2_HIDDEN_LINES.has(line):true);
+const lineLabel=(line,process=viewProc)=>process==='S2'&&line==='L.5'?'L.5-6':line;
 const DAY_SLOTS  =['08:00','09:00','10:00','11:00','12:00','13:00','14:00','15:00','16:00','17:00','18:00','19:00'];
 const NIGHT_SLOTS=['20:00','21:00','22:00','23:00','00:00','01:00','02:00','03:00','04:00','05:00','06:00','07:00'];
 
@@ -673,7 +675,7 @@ vp.addEventListener('touchend',e=>{
 
 /* 정식 현황판: S1 = 모바일/QR 입력, S2 = 스캔 업로더 데이터 */
 function viewRecs(){
-  return records.filter(r=>r.process!=='S2').concat(scanRecords);
+  return records.filter(r=>r.process!=='S2').concat(scanRecords.map(r=>r.process==='S2'&&r.line==='L.6'?{...r,line:'L.5',sourceLine:'L.6'}:r));
 }
 function sr(){return viewRecs().filter(r=>r.prodDate===viewDate&&r.shift===viewShift);}
 function adr(){return viewRecs().filter(r=>r.prodDate===viewDate);}  // all-day records (both shifts)
@@ -820,7 +822,7 @@ function buildLineRow(line,li,slots,cur){
   const avg=filledSlots>0?Math.round(tot/filledSlots):0;
   let row=`<tr class="${cls}">
     <td class="col-line ln-cell" data-detail="line" data-line="${line}" style="cursor:default">
-      <span class="ln-name">${line}</span>
+      <span class="ln-name">${lineLabel(line)}</span>
     </td>
     <td class="col-model" data-detail="model" data-line="${line}" style="cursor:default">${model?`<span style="color:var(--text);font-weight:700">${model}</span>`:'<span style="color:var(--border2)">—</span>'}</td>`;
   slots.forEach(slot=>{
@@ -841,13 +843,13 @@ function addGroupClass(row,gc){return row.replace(/^<tr class="([^"]*)">/,`<tr c
 function buildTableRows(slots,cur){
   const rows=[];
   // 그룹1: L.1~L.9 + Total
-  MAIN_LINES.filter(line=>viewProc!=='S1'||!S1_HIDDEN_LINES.has(line)).forEach((line,li)=>{
+  MAIN_LINES.filter(line=>visibleLines().includes(line)).forEach((line,li)=>{
     let r=buildLineRow(line,li,slots,cur);
     const gc=li===0?'g-start':'g-mid';
     rows.push(addGroupClass(r,gc));
   });
   // 그룹2: L.8_IN / L.8_OUT
-  EXTRA_LINES.filter(line=>viewProc!=='S1'||!S1_HIDDEN_LINES.has(line)).forEach((line,li)=>{
+  EXTRA_LINES.filter(line=>visibleLines().includes(line)).forEach((line,li)=>{
     let r=buildLineRow(line,li,slots,cur);
     const gc=li===0?'g-start':(li===EXTRA_LINES.length-1?'g-end':'g-mid');
     rows.push(addGroupClass(r,gc));
@@ -971,7 +973,7 @@ function openSlotModal(line, slot){
   const sorted = productionRuns(recs).filter(r=>Object.hasOwn(r.hourlyQty,hourKey));
   const h = parseInt(slot);
   const slotLabel = `${slot} ~ ${String((h+1)%24).padStart(2,'0')}:00`;
-  document.getElementById('lm-title').textContent = `${line}  ${slotLabel}  ·  ${viewProc}`;
+  document.getElementById('lm-title').textContent = `${lineLabel(line)}  ${slotLabel}  ·  ${viewProc}`;
   document.getElementById('lm-body').innerHTML = sorted.length
     ? sorted.map(r=>`<div class="lm-row">
         <span class="lm-time">${fmtRecTime(r.start)} ~ ${fmtRecTime(r.end)}${r.process?` · ${r.process}`:''}</span>
@@ -987,7 +989,7 @@ function openLineModal(line){
   resetDetailPosition();
   const recs=adr().filter(r=>r.line===line&&r.modelName);
   const sorted=productionRuns(recs);
-  document.getElementById('lm-title').textContent=line;
+  document.getElementById('lm-title').textContent=lineLabel(line);
   document.getElementById('lm-body').innerHTML=sorted.length
     ?sorted.map(r=>`<div class="lm-row">
         <span class="lm-time">${fmtRecTime(r.start)} ~ ${fmtRecTime(r.end)}${r.process?` · ${r.process}`:''}</span>
@@ -1006,7 +1008,7 @@ function openModelTotals(line){
   const map={};
   recs.forEach(r=>{const m=r.modelName;map[m]=(map[m]||0)+(r.qty||0);});
   const entries=Object.entries(map).map(([m,tot])=>({m,tot})).sort((a,b)=>b.tot-a.tot);
-  document.getElementById('lm-title').textContent=`${line} · ${viewProc} · ${t('byModelTotal')}`;
+  document.getElementById('lm-title').textContent=`${lineLabel(line)} · ${viewProc} · ${t('byModelTotal')}`;
   document.getElementById('lm-body').innerHTML=entries.length
     ?entries.map(e=>`<div class="lm-row">
         <span class="lm-model" style="padding-left:0">${e.m}</span>

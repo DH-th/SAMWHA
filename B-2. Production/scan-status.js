@@ -10,6 +10,7 @@
  let timer=null,busy=false,controller=null,previous=new Map();
  const day=d=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bangkok',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
  const stamp=r=>r.createdAt||r.serverCreatedAt||`${r.prodDate||''} ${r.time||''}`;
+ const displayLine=line=>line==='L.5'?'L.5-6':line;
  async function refresh(){
   if(busy)return;busy=true;controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),15000);
   try{
@@ -19,8 +20,8 @@
     if(!response.ok)throw new Error(`HTTP ${response.status}`);
     const body=await response.json();if(!Array.isArray(body.records))throw new Error('기록 응답 확인 필요');return body.records;
    }));
-   const rows=new Map();for(const r of responses.flat()){if(!rows.has(r.line))rows.set(r.line,[]);rows.get(r.line).push(r);}
-   const names=[...new Set([...(typeof LINES!=='undefined'?LINES:[]),...rows.keys()])].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+   const rows=new Map();for(const r of responses.flat()){const line=r.line==='L.6'?'L.5':r.line;if(!rows.has(line))rows.set(line,[]);rows.get(line).push(r);}
+   const names=[...new Set([...(typeof LINES!=='undefined'?LINES:[]),...rows.keys()])].filter(line=>line!=='L.6').sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
    const next=new Map();
    dialog.querySelector('tbody').innerHTML=names.map(line=>{
     const records=rows.get(line)||[];records.sort((a,b)=>stamp(a).localeCompare(stamp(b)));
@@ -28,7 +29,7 @@
     const ids=new Set(records.map(r=>r.id||JSON.stringify(r))),old=previous.get(line);
     const added=old&&[...ids].some(id=>!old.has(id));next.set(line,ids);
     const label=added?'새 수신 확인':last?'수신 기록 있음':'기록 없음',color=added?'#087b60':'#64748b';
-    return `<tr><td><strong>${esc(line)}</strong></td><td style="color:${color};font-weight:700">${label}</td><td>${last?esc(latest.replace('T',' ')):'—'}</td><td>${last?batch.reduce((s,r)=>s+(Number(r.qty)||0),0).toLocaleString()+' PCS':'—'}</td><td>${esc([...new Set(batch.map(r=>r.modelCode||r.modelName))].join(', '))||'—'}</td></tr>`;
+    return `<tr><td><strong>${esc(displayLine(line))}</strong></td><td style="color:${color};font-weight:700">${label}</td><td>${last?esc(latest.replace('T',' ')):'—'}</td><td>${last?batch.reduce((s,r)=>s+(Number(r.qty)||0),0).toLocaleString()+' PCS':'—'}</td><td>${esc([...new Set(batch.map(r=>r.modelCode||r.modelName))].join(', '))||'—'}</td></tr>`;
    }).join('');
    previous=next;
    dialog.querySelector('[data-info]').textContent=`서버 조회 정상 · ${dates[1]} ~ ${dates[0]} 생산일 · 원본 1분 기록 기준`;
