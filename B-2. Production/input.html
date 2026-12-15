@@ -8,7 +8,7 @@
 <title>생산 입력</title>
 <link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css"/>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;700&display=swap" rel="stylesheet">
-<script src="lang.js"></script><link rel="stylesheet" href="production-events.css?v=live-qr-3"><script src="vendor/zxing-reader.js?v=2.2.1" defer></script><script src="model-qr-scan.js?v=live-qr-3" defer></script><script src="production-events-input.js?v=20261215-model-qr-shortcut" defer></script><script src="production-ng.js?v=20261210-ng-simple" defer></script>
+<script src="lang.js"></script><link rel="stylesheet" href="production-events.css?v=live-qr-5"><script src="vendor/zxing-reader.js?v=2.2.1" defer></script><script src="vendor/jsQR.js" defer></script><script src="model-qr-scan.js?v=live-qr-5" defer></script><script src="production-events-input.js?v=20261215-model-qr-shortcut" defer></script><script src="production-ng.js?v=20261210-ng-simple" defer></script>
 <script>
 window.LANG='EN';
 const productionTranslate=window.t;
@@ -345,7 +345,7 @@ html,body{background:var(--bg);color:var(--text);min-height:100vh;max-width:480p
       <div class="qr-model-head"><strong>QR Scan / สแกน QR</strong><button type="button" id="qr-model-close" aria-label="Close QR scanner">✕</button></div>
       <div class="qr-model-preview"><video id="qr-model-video" muted autoplay playsinline></video></div>
       <p id="qr-model-status" role="status"></p>
-      <select id="qr-lens" aria-label="Camera" hidden></select>
+      <input id="qr-zoom" aria-label="Zoom" type="range" style="width:100%" hidden><select id="qr-lens" aria-label="Camera" hidden></select>
       <button type="button" id="qr-retry">Retry / ลองอีกครั้ง</button>
     </div>
     <div class="sheet-body" id="sheet-body"></div>
