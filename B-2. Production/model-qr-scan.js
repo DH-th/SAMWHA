@@ -4,7 +4,7 @@
  const $=id=>document.getElementById(id);
  const panel=$('qr-model-panel'),video=$('qr-model-video'),status=$('qr-model-status');
  const canvas=document.createElement('canvas'),context=canvas.getContext('2d',{willReadFrequently:true});
- let stream=null,frame=0,scanning=false,busy=false,lastFrame=0,frames=0,generation=0,torchOn=false;
+ let stream=null,frame=0,scanning=false,busy=false,lastFrame=0,frames=0,generation=0,torchOn=false,nativeDetector=null,scanStarted=0;
 
  function release(hide){
   scanning=false;cancelAnimationFrame(frame);frame=0;
@@ -12,6 +12,7 @@
   video.pause();video.srcObject=null;video.hidden=true;
   $('qr-model-target').hidden=true;$('qr-model-camera-tools').hidden=true;
   $('qr-model-zoom-wrap').hidden=true;$('qr-model-torch').hidden=true;torchOn=false;
+  nativeDetector=null;
   if(hide)panel.hidden=true;
  }
  function stop(){generation++;release(true);}
@@ -57,14 +58,33 @@
   if(live&&frames%3!==0)return null;
   return decodeCrop(source,0,0,width,height,live?1600:2200);
  }
- function tick(now){
+ async function tick(now){
   if(!scanning)return;
-  frame=requestAnimationFrame(tick);
-  if(busy||now-lastFrame<220||video.readyState<2)return;
+  if(busy||now-lastFrame<220||video.readyState<2){frame=requestAnimationFrame(tick);return;}
   lastFrame=now;busy=true;
-  try{frames++;const raw=decode(video,video.videoWidth,video.videoHeight,true);if(raw)useQR(raw);}
+  try{
+   if(nativeDetector){
+    try{
+     const found=await nativeDetector.detect(video);
+     if(!scanning)return;
+     const raw=found.find(item=>codeFromQR(item.rawValue))?.rawValue;
+     if(raw){useQR(raw);return;}
+    }catch{nativeDetector=null;}
+   }
+   frames++;const raw=decode(video,video.videoWidth,video.videoHeight,true);
+   if(raw&&codeFromQR(raw))useQR(raw);
+   else if(scanning&&performance.now()-scanStarted>7000&&frames%12===0)
+    status.textContent='Move closer or try Zoom / Camera Photo · ขยับกล้องใกล้ QR';
+  }
   catch(error){status.textContent='QR scan: '+error.message;}
-  finally{busy=false;}
+  finally{busy=false;if(scanning)frame=requestAnimationFrame(tick);}
+ }
+ async function prepareNativeDetector(){
+  if(typeof BarcodeDetector!=='function')return null;
+  try{
+   const formats=await BarcodeDetector.getSupportedFormats();
+   return formats.includes('qr_code')?new BarcodeDetector({formats:['qr_code']}):null;
+  }catch{return null;}
  }
  async function configure(track,token){
   let capabilities={};try{capabilities=track.getCapabilities?.()||{};}catch{}
@@ -105,7 +125,11 @@
    $('qr-model-target').hidden=false;$('qr-model-camera-tools').hidden=false;
    await configure(obtained.getVideoTracks()[0],token);
    if(token!==generation)return;
-   scanning=true;lastFrame=0;frames=0;frame=requestAnimationFrame(tick);
+   nativeDetector=await prepareNativeDetector();
+   if(token!==generation)return;
+   scanning=true;lastFrame=0;frames=0;scanStarted=performance.now();
+   status.textContent=`QR Scan · ${video.videoWidth}×${video.videoHeight} · ${nativeDetector?'Camera':'Reader'}`;
+   frame=requestAnimationFrame(tick);
   }catch(error){
    if(token!==generation)return;
    release(false);
@@ -128,12 +152,23 @@
  };
  $('qr-model-read').onclick=()=>useQR($('qr-model-text').value);
  $('qr-model-text').onkeydown=event=>{if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();useQR(event.target.value);}};
- $('qr-model-file').onchange=event=>{
+ function readImage(event){
   const file=event.target.files?.[0];if(!file)return;
   const url=URL.createObjectURL(file),image=new Image();
-  image.onload=()=>{try{const raw=decode(image,image.naturalWidth,image.naturalHeight);if(raw)useQR(raw);else status.textContent='QR not found in image. Try a clearer photo.';}catch(error){status.textContent='QR image: '+error.message;}finally{URL.revokeObjectURL(url);event.target.value='';}};
+  image.onload=async()=>{
+   try{
+    let raw=null;
+    const detector=await prepareNativeDetector();
+    if(detector)try{raw=(await detector.detect(image)).find(item=>codeFromQR(item.rawValue))?.rawValue||null;}catch{}
+    raw=raw||decode(image,image.naturalWidth,image.naturalHeight);
+    if(raw)useQR(raw);else status.textContent='QR not found in image. Try a clearer photo.';
+   }catch(error){status.textContent='QR image: '+error.message;}
+   finally{URL.revokeObjectURL(url);event.target.value='';}
+  };
   image.onerror=()=>{URL.revokeObjectURL(url);event.target.value='';status.textContent='Cannot read image.';};
   image.src=url;
- };
+ }
+ $('qr-model-file').onchange=readImage;
+ $('qr-model-capture').onchange=readImage;
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});
 })();
