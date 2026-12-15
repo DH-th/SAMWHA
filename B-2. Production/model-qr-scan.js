@@ -2,22 +2,18 @@
 // QR decoding stays in the browser. Only the chosen model enters production data.
 (()=>{
  const $=id=>document.getElementById(id),panel=$('qr-model-panel'),status=$('qr-model-status');
- let reader=null,starting=null,cleanup=Promise.resolve(),generation=0;
+ const video=$('qr-model-video'),lens=$('qr-lens'),canvas=document.createElement('canvas');
+ const ctx=canvas.getContext('2d',{willReadFrequently:true});
+ let generation=0,timer;
  function codeFromQR(raw){
   const match=String(raw||'').match(/(?:^|[,\r\n])\s*Model\s*:\s*([^,\r\n]+)/i);
   return match?.[1].trim().replace(/^\*+|\*+$/g,'').trim()||'';
  }
- function release(){
-  const instance=reader,pending=starting;reader=null;starting=null;
-  cleanup=cleanup.then(async()=>{
-   try{await pending;}catch{}
-   if(!instance)return;
-   try{if(instance.isScanning())await instance.stop();}catch{}
-   try{await instance.clear();}catch{}
-  });
-  return cleanup;
+ function stop(){
+  generation++;clearTimeout(timer);
+  video.srcObject?.getTracks().forEach(t=>t.stop());
+  video.srcObject=null;panel.hidden=true;
  }
- function stop(){generation++;panel.hidden=true;return release();}
  window.stopModelQRScan=stop;
  function useQR(raw){
   const code=codeFromQR(raw);
@@ -36,42 +32,68 @@
   return false;
  }
  window.modelQRCodeFromText=useQR;
- async function open(){
-  const token=++generation;
-  panel.hidden=false;document.activeElement?.blur();status.textContent='QR Scan / สแกน QR';
-  await release();
-  if(token!==generation)return;
-  if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia){status.textContent='Camera unavailable. Use Camera Photo.';return;}
-  if(typeof Html5Qrcode!=='function'){status.textContent='QR reader unavailable. Reload the page.';return;}
+ async function open(id=''){
+  stop();
+  const token=generation,active=()=>token===generation;
+  document.activeElement?.blur();panel.hidden=false;lens.hidden=true;
+  status.textContent='Opening camera / เปิดกล้อง';
   try{
-   const instance=new Html5Qrcode('qr-model-reader',{formatsToSupport:[Html5QrcodeSupportedFormats.QR_CODE],useBarCodeDetectorIfSupported:false},false);
-   reader=instance;
-   const preview=$('qr-model-reader'),width=preview.parentElement.clientWidth||360;
-   preview.style.width='960px';preview.style.transform=`scale(${width/960})`;
-   preview.parentElement.style.height=`${Math.round(900*width/1600)}px`;
-   starting=instance.start({facingMode:'environment'},{fps:10,videoConstraints:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080}}},raw=>{if(token===generation&&codeFromQR(raw))useQR(raw);},()=>{});
-   await starting;
-   if(token===generation)status.textContent='QR 가까이 / Move close to QR · ส่อง QR ใกล้ ๆ';
-  }catch(error){
-   if(token!==generation)return;
-   status.textContent='Camera unavailable. Use Camera Photo.';
-   await release();
+   const stream=await navigator.mediaDevices.getUserMedia({video:{
+    ...(id?{deviceId:{exact:id}}:{facingMode:{ideal:'environment'}}),
+    width:{ideal:1920},height:{ideal:1080}
+   }});
+   if(!active()){stream.getTracks().forEach(t=>t.stop());return;}
+   video.srcObject=stream;await video.play();
+   if(!active())return;
+   const track=stream.getVideoTracks()[0];
+   const caps=track.getCapabilities?.()||{};
+   if(caps.focusMode?.includes('continuous'))track.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{});
+   navigator.mediaDevices.enumerateDevices().then(list=>{
+    if(!active())return;
+    const cameras=list.filter(c=>c.kind==='videoinput');
+    lens.replaceChildren(...cameras.map((c,i)=>new Option(c.label||'Camera '+(i+1),c.deviceId)));
+    lens.value=track.getSettings().deviceId||'';lens.hidden=cameras.length<2;
+   }).catch(()=>{});
+  }catch{
+   if(active()){stop();panel.hidden=false;status.textContent='Allow camera access / อนุญาตกล้อง';}
+   return;
   }
+  status.textContent='Center QR / วาง QR กลางจอ';
+  let native,busy=false,frame=0;
+  try{native=new BarcodeDetector({formats:['qr_code']});}catch{}
+  function accept(text){
+   if(!active())return;
+   if(codeFromQR(text))useQR(text);
+   else status.textContent='Model field missing / ไม่พบรุ่น';
+  }
+  async function scan(){
+   if(!active())return;
+   if(native&&!busy){
+    busy=true;
+    native.detect(video).then(results=>{
+     if(results.length)accept((results.find(r=>codeFromQR(r.rawValue))||results[0]).rawValue);
+    }).catch(()=>{native=null;}).finally(()=>{busy=false;});
+   }
+   try{
+    const w=video.videoWidth,h=video.videoHeight;
+    const side=Math.floor(Math.min(w,h)*.65);
+    const center=frame++%2===0;
+    const a=center?side:w,b=center?side:h;
+    if(canvas.width!==a||canvas.height!==b){canvas.width=a;canvas.height=b;}
+    ctx.drawImage(video,Math.floor((w-a)/2),Math.floor((h-b)/2),a,b,0,0,a,b);
+    const hits=await ZXingWASM.readBarcodes(ctx.getImageData(0,0,a,b),{formats:['QRCode'],tryHarder:true,tryRotate:true,tryInvert:true});
+    if(hits.length)accept((hits.find(r=>codeFromQR(r.text))||hits[0]).text);
+   }catch(e){
+    if(active()&&!native)status.textContent='QR reader error / ลองอีกครั้ง';
+   }
+   if(active())timer=setTimeout(scan,90);
+  }
+  scan();
  }
+ lens.onchange=()=>open(lens.value);
+ $('qr-retry').onclick=()=>open();
  $('qr-model-open').onclick=()=>panel.hidden?open():stop();
  window.openModelQRScan=()=>{if(panel.hidden)open();};
  $('qr-model-close').onclick=stop;
- $('qr-model-read').onclick=()=>useQR($('qr-model-text').value);
- $('qr-model-text').onkeydown=event=>{if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();useQR(event.target.value);}};
- async function readImage(event){
-  const file=event.target.files?.[0];if(!file)return;
-  status.textContent='Reading QR image…';let imageReader;
-  try{
-   imageReader=new Html5Qrcode('qr-model-file-reader',{formatsToSupport:[Html5QrcodeSupportedFormats.QR_CODE],useBarCodeDetectorIfSupported:false},false);
-   const result=await imageReader.scanFileV2(file,false);useQR(result.decodedText);
-  }catch(error){status.textContent='QR not found. Try a clearer Camera Photo.';}
-  finally{try{await imageReader?.clear();}catch{}event.target.value='';}
- }
- $('qr-model-file').onchange=readImage;$('qr-model-capture').onchange=readImage;
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});
 })();
