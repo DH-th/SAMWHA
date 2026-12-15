@@ -4,13 +4,17 @@
  const $=id=>document.getElementById(id);
  const panel=$('qr-model-panel'),video=$('qr-model-video'),status=$('qr-model-status');
  const canvas=document.createElement('canvas'),context=canvas.getContext('2d',{willReadFrequently:true});
- let stream=null,frame=0,scanning=false,busy=false,lastFrame=0;
+ let stream=null,frame=0,scanning=false,busy=false,lastFrame=0,frames=0,generation=0,torchOn=false;
 
- function stop(){
+ function release(hide){
   scanning=false;cancelAnimationFrame(frame);frame=0;
   stream?.getTracks().forEach(track=>track.stop());stream=null;
-  video.pause();video.srcObject=null;video.hidden=true;panel.hidden=true;
+  video.pause();video.srcObject=null;video.hidden=true;
+  $('qr-model-target').hidden=true;$('qr-model-camera-tools').hidden=true;
+  $('qr-model-zoom-wrap').hidden=true;$('qr-model-torch').hidden=true;torchOn=false;
+  if(hide)panel.hidden=true;
  }
+ function stop(){generation++;release(true);}
  window.stopModelQRScan=stop;
 
  function codeFromQR(raw){
@@ -37,41 +41,91 @@
  }
  window.modelQRCodeFromText=useQR;
 
- function decode(source,width,height){
-  if(typeof jsQR!=='function'||!context||!width||!height)return null;
-  const scale=Math.min(1,1280/Math.max(width,height));
+ function decodeCrop(source,x,y,width,height,limit){
+  const scale=Math.min(1,limit/Math.max(width,height));
   canvas.width=Math.max(1,Math.round(width*scale));canvas.height=Math.max(1,Math.round(height*scale));
-  context.drawImage(source,0,0,canvas.width,canvas.height);
+  context.drawImage(source,x,y,width,height,0,0,canvas.width,canvas.height);
   const image=context.getImageData(0,0,canvas.width,canvas.height);
   return jsQR(image.data,image.width,image.height,{inversionAttempts:'attemptBoth'})?.data||null;
+ }
+ function decode(source,width,height,live=false){
+  if(typeof jsQR!=='function'||!context||!width||!height)return null;
+  const side=Math.round(Math.min(width,height)*.68),x=Math.round((width-side)/2),y=Math.round((height-side)/2);
+  // Native-resolution center crop keeps small printed QR modules sharp.
+  const center=decodeCrop(source,x,y,side,side,1600);
+  if(center)return center;
+  if(live&&frames%3!==0)return null;
+  return decodeCrop(source,0,0,width,height,live?1600:2200);
  }
  function tick(now){
   if(!scanning)return;
   frame=requestAnimationFrame(tick);
-  if(busy||now-lastFrame<180||video.readyState<2)return;
+  if(busy||now-lastFrame<220||video.readyState<2)return;
   lastFrame=now;busy=true;
-  try{const raw=decode(video,video.videoWidth,video.videoHeight);if(raw)useQR(raw);}
+  try{frames++;const raw=decode(video,video.videoWidth,video.videoHeight,true);if(raw)useQR(raw);}
   catch(error){status.textContent='QR scan: '+error.message;}
   finally{busy=false;}
  }
- async function open(){
+ async function configure(track,token){
+  let capabilities={};try{capabilities=track.getCapabilities?.()||{};}catch{}
+  if(Array.isArray(capabilities.focusMode)&&capabilities.focusMode.includes('continuous')){
+   try{await track.applyConstraints({advanced:[{focusMode:'continuous'}]});}catch{}
+  }
+  if(token!==generation)return;
+  const zoom=capabilities.zoom;
+  if(zoom&&Number.isFinite(zoom.min)&&Number.isFinite(zoom.max)&&zoom.max>zoom.min){
+   const slider=$('qr-model-zoom'),current=track.getSettings?.().zoom;
+   slider.min=String(zoom.min);slider.max=String(zoom.max);slider.step=String(zoom.step||.1);
+   slider.value=String(Math.min(zoom.max,Math.max(zoom.min,current||zoom.min)));
+   $('qr-model-zoom-wrap').hidden=false;
+  }
+  if(capabilities.torch===true||Array.isArray(capabilities.torch)&&capabilities.torch.includes(true))$('qr-model-torch').hidden=false;
+  try{
+   const devices=(await navigator.mediaDevices.enumerateDevices()).filter(device=>device.kind==='videoinput');
+   if(token!==generation)return;
+   const select=$('qr-model-camera');select.replaceChildren(...devices.map((device,index)=>new Option(device.label||`Camera ${index+1}`,device.deviceId)));
+   select.hidden=devices.length<2;
+   select.value=track.getSettings?.().deviceId||devices[0]?.deviceId||'';
+  }catch{}
+ }
+ async function open(deviceId=''){
+  const token=++generation;release(false);
+  document.activeElement?.blur();
   if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia){
    panel.hidden=false;status.textContent='Camera unavailable. Use QR Image or paste QR text.';return;
   }
   if(typeof jsQR!=='function'){panel.hidden=false;status.textContent='QR reader unavailable. Reload the page.';return;}
-  panel.hidden=false;status.textContent='Point camera at QR code / ส่องกล้องไปที่ QR';
+  panel.hidden=false;status.textContent='Center QR · Move phone slowly until sharp / วาง QR กลางจอ';
   try{
-   const obtained=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'}}});
-   if(panel.hidden){obtained.getTracks().forEach(track=>track.stop());return;}
+   const constraints=deviceId?{deviceId:{exact:deviceId}}:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1440},frameRate:{ideal:24,max:30}};
+   const obtained=await navigator.mediaDevices.getUserMedia({audio:false,video:constraints});
+   if(panel.hidden||token!==generation){obtained.getTracks().forEach(track=>track.stop());return;}
    stream=obtained;video.srcObject=stream;video.hidden=false;await video.play();
-   scanning=true;lastFrame=0;frame=requestAnimationFrame(tick);
+   if(token!==generation)return;
+   $('qr-model-target').hidden=false;$('qr-model-camera-tools').hidden=false;
+   await configure(obtained.getVideoTracks()[0],token);
+   if(token!==generation)return;
+   scanning=true;lastFrame=0;frames=0;frame=requestAnimationFrame(tick);
   }catch(error){
-   stream?.getTracks().forEach(track=>track.stop());stream=null;video.hidden=true;
+   if(token!==generation)return;
+   release(false);
    status.textContent='Camera unavailable. Use QR Image or paste QR text.';
   }
  }
  $('qr-model-open').onclick=()=>panel.hidden?open():stop();
+ window.openModelQRScan=()=>{if(panel.hidden)open();};
  $('qr-model-close').onclick=stop;
+ $('qr-model-camera').onchange=event=>open(event.target.value);
+ $('qr-model-zoom').oninput=async event=>{
+  const track=stream?.getVideoTracks()[0];if(!track)return;
+  try{await track.applyConstraints({advanced:[{zoom:Number(event.target.value)}]});}
+  catch{status.textContent='Zoom unavailable on this camera.';}
+ };
+ $('qr-model-torch').onclick=async()=>{
+  const track=stream?.getVideoTracks()[0];if(!track)return;
+  try{await track.applyConstraints({advanced:[{torch:!torchOn}]});torchOn=!torchOn;$('qr-model-torch').textContent=torchOn?'☼ Light On':'☼ Light';}
+  catch{status.textContent='Light unavailable on this camera.';}
+ };
  $('qr-model-read').onclick=()=>useQR($('qr-model-text').value);
  $('qr-model-text').onkeydown=event=>{if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();useQR(event.target.value);}};
  $('qr-model-file').onchange=event=>{

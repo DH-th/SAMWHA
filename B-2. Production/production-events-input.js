@@ -103,6 +103,7 @@
   $('first-board-hint').textContent=state.handoff?.nextModel?'▶ Model registered · Back: press Start Production / รอด้านหลัง':'เลือกรุ่นเมื่อเริ่มบอร์ดแรก / Select model when the first board enters.';
   $('first-model-pick').textContent=nextSelection?`${nextSelection.plantName} / ${nextSelection.modelName} ›`:'เลือกโมเดล / Select Model ›';
   $('first-model-pick').disabled=posting;
+  $('first-qr-shortcut').disabled=posting;
   $('first-board-save').disabled=posting||!nextSelection;
   $('go-production-start').textContent=active?'เลือกรุ่นที่กำลังผลิต / Use active model':'เริ่มผลิต / Start Production';
   $('production-start-required').hidden=mode!=='production'||canProduce();
@@ -135,7 +136,9 @@
  }
  $('entry-menu').onclick=e=>{const b=e.target.closest('[data-entry]');if(b)show(b.dataset.entry);};$('entry-back').onclick=()=>{if(!posting)show('menu');};
  $('complete-change').onchange=()=>{paint();renderQty();};
- $('first-model-pick').onclick=()=>openSheet((plant,model)=>{nextSelection={plantId:plant.id,plantName:plant.name,modelId:model.id,modelName:model.name};paint();},nextSelection?{id:nextSelection.modelId,name:nextSelection.modelName}:null);
+ function openFirstModelPicker(focusSearch=true){openSheet((plant,model)=>{nextSelection={plantId:plant.id,plantName:plant.name,modelId:model.id,modelName:model.name};paint();},nextSelection?{id:nextSelection.modelId,name:nextSelection.modelName}:null,focusSearch);}
+ $('first-model-pick').onclick=()=>openFirstModelPicker();
+ $('first-qr-shortcut').onclick=()=>{openFirstModelPicker(false);window.openModelQRScan?.();};
  $('first-board-save').onclick=async()=>{
   if(posting||!nextSelection||state.run)return;
   posting=true;paint();$('first-board-error').textContent='';

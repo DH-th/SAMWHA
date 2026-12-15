@@ -8,7 +8,7 @@
 <title>생산 입력</title>
 <link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css"/>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;700&display=swap" rel="stylesheet">
-<script src="lang.js"></script><link rel="stylesheet" href="production-events.css?v=20261215-model-qr"><script src="vendor/jsQR.js?v=1.4.0" defer></script><script src="model-qr-scan.js?v=20261215-model-qr" defer></script><script src="production-events-input.js?v=20261211-history-delete" defer></script><script src="production-ng.js?v=20261210-ng-simple" defer></script>
+<script src="lang.js"></script><link rel="stylesheet" href="production-events.css?v=20261215-model-qr-shortcut"><script src="vendor/jsQR.js?v=1.4.0" defer></script><script src="model-qr-scan.js?v=20261215-model-qr-shortcut" defer></script><script src="production-events-input.js?v=20261215-model-qr-shortcut" defer></script><script src="production-ng.js?v=20261210-ng-simple" defer></script>
 <script>
 window.LANG='EN';
 const productionTranslate=window.t;
@@ -241,7 +241,7 @@ html,body{background:var(--bg);color:var(--text);min-height:100vh;max-width:480p
 <div id="entry-menu"><button data-entry="production"><b>01</b><span>Front · Production<small>S1 คนแรก</small></span></button><button data-entry="handoff"><b>02</b><span>Back · Start<small>S1 สุดท้าย</small></span></button><button data-entry="stop"><b>03</b><span>Line Stop<small>เวลาหยุด · หมายเหตุ</small></span></button><button data-entry="ng"><b>04</b><span>NG(SCARP)<small>ของเสีย</small></span></button></div>
 <button id="entry-back" hidden>← เมนู / Menu</button>
 <section id="handoff-panel" hidden><p id="handoff-next"></p><button id="handoff-start" class="board-action board-start" type="button" hidden><span class="board-icon" aria-hidden="true">▶</span><span>Start Production<small>เริ่มการผลิต</small></span></button><p id="handoff-error" role="alert"></p></section>
-<section id="first-board-panel" hidden><h2>▶ First Board / บอร์ดแรก</h2><p id="first-board-hint">เลือกรุ่นเมื่อป้อนบอร์ดแรก / Select model when the first board enters.</p><button id="first-model-pick" type="button">เลือกโมเดล / Select Model ›</button><button id="first-board-save" type="button" disabled>▶ บันทึกบอร์ดแรก / Register First Board</button><p id="first-board-error" role="alert"></p></section>
+<section id="first-board-panel" hidden><h2>▶ First Board / บอร์ดแรก</h2><p id="first-board-hint">เลือกรุ่นเมื่อป้อนบอร์ดแรก / Select model when the first board enters.</p><div class="first-model-row"><button id="first-model-pick" type="button">เลือกโมเดล / Select Model ›</button><button id="first-qr-shortcut" type="button" aria-label="Scan model QR">▣ QR</button></div><button id="first-board-save" type="button" disabled>▶ บันทึกบอร์ดแรก / Register First Board</button><p id="first-board-error" role="alert"></p></section>
 <div id="pending-production" hidden><span>Pending entry · Retry the same record</span><button id="retry-production" onclick="submit()">Retry Save</button></div>
 <section id="event-panel" hidden><form id="event-form"><h2 id="event-title"></h2><label>รุ่นปัจจุบัน / Current Model<input id="event-current-model" maxlength="200" required list="current-model-options" autocomplete="off"><datalist id="current-model-options"></datalist></label><div id="event-target-fields"><label>รุ่นที่จะเริ่ม / Start Model</label><button id="event-target-pick" class="start-model-picker" type="button" aria-haspopup="dialog"><span class="mb-left"><span class="mb-plant" id="event-target-plant-name">Plant</span><span class="mb-model empty" id="event-target-model-name">เลือกโรงงานและรุ่น / Select Plant &amp; Model</span></span><span class="mb-arrow">›</span></button></div><label id="event-start-label">เวลาเริ่ม / Start · Bangkok<input id="event-start" type="datetime-local" required></label><div id="event-minutes-label"><label for="event-minutes">เวลาหยุด (นาที) / Stop · Minutes</label><div class="minute-stepper"><input id="event-minutes" type="number" inputmode="numeric" min="1" max="1440" step="1"><div class="minute-arrows"><button id="minutes-up" type="button" aria-label="เพิ่ม 1 นาที / Add 1 minute">▲</button><button id="minutes-down" type="button" aria-label="ลด 1 นาที / Subtract 1 minute">▼</button></div></div></div><label>หมายเหตุ / Remark<textarea id="event-remark" maxlength="1000" rows="3"></textarea></label><p id="event-active"></p><button id="event-save" type="submit">บันทึก / Save</button></form><section id="stop-history" hidden><div class="stop-history-head"><h3>ประวัติ / History</h3><input id="stop-history-date" type="date" aria-label="วันที่ / Date"><button id="stop-history-refresh" type="button">↻</button></div><p id="stop-history-message" role="status"></p><div id="stop-history-list"></div></section></section>
 <section id="ng-panel" hidden>
@@ -275,13 +275,13 @@ html,body{background:var(--bg);color:var(--text);min-height:100vh;max-width:480p
 </div>
 
 <!-- 모델 선택 -->
-<div class="model-bar" id="model-bar" onclick="openSheet()">
+<div class="model-pick-row"><div class="model-bar" id="model-bar" onclick="openSheet()">
   <div class="mb-left">
     <div class="mb-plant" id="mb-plant">Plant</div>
     <div class="mb-model empty" id="mb-model" data-i18n="selectModel">เลือกโมเดล →</div>
   </div>
   <div class="mb-arrow">›</div>
-</div>
+</div><button id="model-qr-shortcut" type="button" onclick="openModelQRShortcut()" aria-label="Scan model QR">▣ QR</button></div>
 
 <button id="recommended-model" hidden></button>
 <div id="edit-model-hint" hidden style="padding:0 15px 8px;color:var(--teal);font-size:12px;font-weight:700">แตะรุ่นด้านบนเพื่อแก้ไข / Tap model above to edit</div>
@@ -343,7 +343,8 @@ html,body{background:var(--bg);color:var(--text);min-height:100vh;max-width:480p
     </div>
     <div id="qr-model-panel" class="qr-model-panel" hidden>
       <div class="qr-model-head"><strong>QR Scan / สแกน QR</strong><button type="button" id="qr-model-close" aria-label="Close QR scanner">✕</button></div>
-      <video id="qr-model-video" autoplay muted playsinline hidden></video>
+      <div class="qr-model-preview"><video id="qr-model-video" autoplay muted playsinline hidden></video><div id="qr-model-target" aria-hidden="true" hidden></div></div>
+      <div id="qr-model-camera-tools" class="qr-model-camera-tools" hidden><select id="qr-model-camera" aria-label="Camera" hidden></select><label id="qr-model-zoom-wrap" hidden>Zoom <input id="qr-model-zoom" type="range"></label><button type="button" id="qr-model-torch" hidden>☼ Light</button></div>
       <p id="qr-model-status" role="status">Point camera at QR code.</p>
       <label class="qr-model-file">QR Image / รูปภาพ<input id="qr-model-file" type="file" accept="image/*"></label>
       <div class="qr-model-paste"><textarea id="qr-model-text" rows="2" placeholder="Paste QR text / วางข้อความ QR"></textarea><button type="button" id="qr-model-read">Find Model</button></div>
@@ -574,15 +575,16 @@ function cancelEdit(){
 /* ── 모델 시트 (2단계: Plant → 모델) ── */
 let sheetStep='plant', sheetPlant=null;
 let modelPickHandler=null, sheetSelectedModel=null;
-function openSheet(onPick=null,selectedModel=null){
+function openSheet(onPick=null,selectedModel=null,focusSearch=true){
   modelPickHandler=typeof onPick==='function'?onPick:null;
   sheetSelectedModel=modelPickHandler?selectedModel:selModel;
   sheetStep='plant';sheetPlant=null;
   document.getElementById('model-search').value='';
   renderSheet();
   document.getElementById('sheet-bg').classList.add('open');
-  setTimeout(()=>document.getElementById('model-search').focus(),300);
+  if(focusSearch)setTimeout(()=>document.getElementById('model-search').focus(),300);
 }
+function openModelQRShortcut(){openSheet(null,null,false);window.openModelQRScan?.();}
 function closeSheet(){window.stopModelQRScan?.();document.getElementById('sheet-bg').classList.remove('open');modelPickHandler=null;sheetSelectedModel=null;}
 function onSheetBg(e){if(e.target===document.getElementById('sheet-bg'))closeSheet();}
 function sheetBack(){
