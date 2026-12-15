@@ -56,7 +56,7 @@
   try{
    const stream=await navigator.mediaDevices.getUserMedia({video:{
     ...(id?{deviceId:{exact:id}}:{facingMode:{ideal:'environment'}}),
-    width:{ideal:1920},height:{ideal:1080}
+    width:{ideal:1920},height:{ideal:1920}
    }});
    if(!active()){stream.getTracks().forEach(t=>t.stop());return;}
    video.srcObject=stream;await video.play();
@@ -73,7 +73,7 @@
      track.applyConstraints({advanced:[{zoom:Number(zoom.value)}]}).catch(()=>{});
     };
     zoomTimer=setTimeout(()=>{
-     if(active()){zoom.value=Math.max(initial,1.8);zoom.oninput();}
+     if(active()){zoom.value=Math.max(initial,Math.min(video.videoWidth,video.videoHeight)<720?2.4:1.6);zoom.oninput();}
     },1600);
    }
    navigator.mediaDevices.enumerateDevices().then(list=>{
@@ -86,7 +86,9 @@
    if(active()){stop();panel.hidden=false;status.textContent=error.name==='NotAllowedError'?'Allow camera access / อนุญาตกล้อง':'Camera · '+error.name;}
    return;
   }
-  status.textContent='Center QR / วาง QR กลางจอ';
+
+  const resolution=video.videoWidth+'×'+video.videoHeight;
+  status.textContent='QR 6 · '+resolution+' · Center QR / วาง QR กลางจอ';
   let native,busy=false,frame=0,wasm=!!window.ZXingWASM;
   let pending='';
   const started=performance.now();
@@ -106,25 +108,25 @@
     else timer=setTimeout(scan,200);
     return;
    }
-   if(native&&!busy){
+   if(native&&!busy&&video.readyState>=2){
     busy=true;
-    native.detect(video).then(results=>{
+    Promise.resolve().then(()=>native.detect(video)).then(results=>{
      if(results.length)accept((results.find(r=>codeFromQR(r.rawValue))||results[0]).rawValue);
     }).catch(()=>{native=null;}).finally(()=>{busy=false;});
    }
    try{
     const w=video.videoWidth,h=video.videoHeight;
     const side=Math.floor(Math.min(w,h)*(frame%4===2 ? .48 : .85));
-    const pass=[1,0,4,6,2,7,3,5][frame++%8],center=[0,2,3,5].includes(pass);
+    const pass=[1,8,0,4,6,2,7,3,5][frame++%9],center=[0,2,3,5].includes(pass);
     // Printed labels can have pale horizontal gaps and uneven row pitch.
-    const printPass=pass===1||pass===6||pass===7;
-    const scaleY=pass===1 ? .97 : pass===6 ? 1.03 : 1;
+    const printPass=pass===1||pass===6||pass===7||pass===8;
+    const scaleY=pass===8 ? .98 : pass===1 ? .97 : pass===6 ? 1.03 : 1;
     const a=center?side:w,sourceHeight=center?side:h,b=Math.round(sourceHeight*scaleY);
     if(canvas.width!==a||canvas.height!==b){canvas.width=a;canvas.height=b;}
     ctx.drawImage(video,Math.floor((w-a)/2),Math.floor((h-sourceHeight)/2),a,sourceHeight,0,0,a,b);
     const image=ctx.getImageData(0,0,a,b);
     if(printPass){
-     const pixels=image.data,threshold=pass===7?140:170;
+     const pixels=image.data,threshold=pass===8?145:pass===7?140:170;
      for(let i=0;i<pixels.length;i+=4){
       pixels[i]=pixels[i+1]=pixels[i+2]=pixels[i+1]>threshold?255:0;
      }
@@ -143,7 +145,7 @@
      const hit=jsQR(image.data,a,b,{inversionAttempts:'attemptBoth'});
      if(hit)accept(hit.data);
      else if(!pending&&performance.now()-started>3500)
-      status.textContent='Scan · '+w+'×'+h+' · Fill frame with QR / ให้ QR เต็มกรอบ';
+      status.textContent='QR 6 · '+resolution+' · Move closer / ขยับเข้าใกล้ QR';
     }
    }catch(e){
     if(active()&&!native)status.textContent='QR reader error / ลองอีกครั้ง';
