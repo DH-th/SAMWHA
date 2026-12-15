@@ -8,7 +8,7 @@
 <title>생산 입력</title>
 <link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css"/>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;700&display=swap" rel="stylesheet">
-<script src="lang.js"></script><link rel="stylesheet" href="production-events.css?v=20261211-history-delete"><script src="production-events-input.js?v=20261211-history-delete" defer></script><script src="production-ng.js?v=20261210-ng-simple" defer></script>
+<script src="lang.js"></script><link rel="stylesheet" href="production-events.css?v=20261215-model-qr"><script src="vendor/jsQR.js?v=1.4.0" defer></script><script src="model-qr-scan.js?v=20261215-model-qr" defer></script><script src="production-events-input.js?v=20261211-history-delete" defer></script><script src="production-ng.js?v=20261210-ng-simple" defer></script>
 <script>
 window.LANG='EN';
 const productionTranslate=window.t;
@@ -331,6 +331,7 @@ html,body{background:var(--bg);color:var(--text);min-height:100vh;max-width:480p
       <button class="sheet-x" onclick="closeSheet()">✕</button>
     </div>
     <div class="model-search-wrap" id="model-search-wrap">
+      <button type="button" id="qr-model-open" class="qr-model-open">▣ QR Scan / สแกน QR</button>
       <div style="position:relative">
         <span style="position:absolute;left:11px;top:50%;transform:translateY(-50%);font-size:13px;color:var(--muted);pointer-events:none;line-height:1">🔍</span>
         <input type="search" id="model-search" data-i18n="searchAllModels" placeholder="ค้นหาโมเดลทั้งหมด..." autocomplete="off"
@@ -339,6 +340,13 @@ html,body{background:var(--bg);color:var(--text);min-height:100vh;max-width:480p
                  font-size:14px;font-family:inherit;background:var(--surface2);color:var(--text);outline:none;
                  transition:border-color .15s;-webkit-appearance:none;">
       </div>
+    </div>
+    <div id="qr-model-panel" class="qr-model-panel" hidden>
+      <div class="qr-model-head"><strong>QR Scan / สแกน QR</strong><button type="button" id="qr-model-close" aria-label="Close QR scanner">✕</button></div>
+      <video id="qr-model-video" autoplay muted playsinline hidden></video>
+      <p id="qr-model-status" role="status">Point camera at QR code.</p>
+      <label class="qr-model-file">QR Image / รูปภาพ<input id="qr-model-file" type="file" accept="image/*"></label>
+      <div class="qr-model-paste"><textarea id="qr-model-text" rows="2" placeholder="Paste QR text / วางข้อความ QR"></textarea><button type="button" id="qr-model-read">Find Model</button></div>
     </div>
     <div class="sheet-body" id="sheet-body"></div>
   </div>
@@ -575,7 +583,7 @@ function openSheet(onPick=null,selectedModel=null){
   document.getElementById('sheet-bg').classList.add('open');
   setTimeout(()=>document.getElementById('model-search').focus(),300);
 }
-function closeSheet(){document.getElementById('sheet-bg').classList.remove('open');modelPickHandler=null;sheetSelectedModel=null;}
+function closeSheet(){window.stopModelQRScan?.();document.getElementById('sheet-bg').classList.remove('open');modelPickHandler=null;sheetSelectedModel=null;}
 function onSheetBg(e){if(e.target===document.getElementById('sheet-bg'))closeSheet();}
 function sheetBack(){
   sheetStep='plant';sheetPlant=null;

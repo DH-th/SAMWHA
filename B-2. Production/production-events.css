@@ -54,3 +54,14 @@ body.awaiting-first-board[data-entry-mode="production"] .summary,body.awaiting-f
 #handoff-panel button{padding:12px;border:0;border-radius:9px;background:#0d9488;color:#fff;font:inherit;font-weight:700;cursor:pointer}
 #handoff-panel button{width:100%;margin:8px 0}
 #handoff-error{color:#9d3d21}
+.qr-model-open{width:100%;margin:0 0 9px;padding:10px;border:1px solid #98cfc5;border-radius:10px;background:#eaf8f4;color:#126b62;font:inherit;font-size:13px;font-weight:800;cursor:pointer}
+.qr-model-panel{padding:12px 14px;border-bottom:1px solid var(--border);background:#f3faf8;flex-shrink:0;max-height:48vh;overflow:auto}
+.qr-model-head{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px}
+.qr-model-head button,.qr-model-paste button{border:0;border-radius:8px;padding:8px 11px;background:#0d9488;color:#fff;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+#qr-model-video{display:block;width:100%;max-height:28vh;margin-top:8px;border-radius:10px;background:#182328;object-fit:cover}
+#qr-model-status{font-size:12px;color:#4b6570;margin:8px 0}
+.qr-model-file{display:inline-block;position:relative;overflow:hidden;padding:8px 12px;border:1px solid #a9ccc5;border-radius:8px;background:#fff;color:#126b62;font-size:12px;font-weight:700;cursor:pointer}
+.qr-model-file input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+.qr-model-paste{display:flex;gap:7px;margin-top:9px}
+.qr-model-paste textarea{box-sizing:border-box;flex:1;min-width:0;min-height:52px;padding:8px;border:1px solid #b9d2ce;border-radius:8px;font:inherit;font-size:12px;resize:vertical}
+.qr-model-paste button{flex-shrink:0}
