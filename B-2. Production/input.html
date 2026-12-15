@@ -8,7 +8,7 @@
 <title>생산 입력</title>
 <link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css"/>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;700&display=swap" rel="stylesheet">
-<script src="lang.js"></script><link rel="stylesheet" href="production-events.css?v=20261215-model-qr-native"><script src="vendor/jsQR.js?v=1.4.0" defer></script><script src="model-qr-scan.js?v=20261215-model-qr-native" defer></script><script src="production-events-input.js?v=20261215-model-qr-shortcut" defer></script><script src="production-ng.js?v=20261210-ng-simple" defer></script>
+<script src="lang.js"></script><link rel="stylesheet" href="production-events.css?v=20261215-qr-reader"><script src="vendor/html5-qrcode.min.js?v=2.3.8" defer></script><script src="model-qr-scan.js?v=20261215-qr-reader" defer></script><script src="production-events-input.js?v=20261215-model-qr-shortcut" defer></script><script src="production-ng.js?v=20261210-ng-simple" defer></script>
 <script>
 window.LANG='EN';
 const productionTranslate=window.t;
@@ -343,8 +343,7 @@ html,body{background:var(--bg);color:var(--text);min-height:100vh;max-width:480p
     </div>
     <div id="qr-model-panel" class="qr-model-panel" hidden>
       <div class="qr-model-head"><strong>QR Scan / สแกน QR</strong><button type="button" id="qr-model-close" aria-label="Close QR scanner">✕</button></div>
-      <div class="qr-model-preview"><video id="qr-model-video" autoplay muted playsinline hidden></video><div id="qr-model-target" aria-hidden="true" hidden></div></div>
-      <div id="qr-model-camera-tools" class="qr-model-camera-tools" hidden><select id="qr-model-camera" aria-label="Camera" hidden></select><label id="qr-model-zoom-wrap" hidden>Zoom <input id="qr-model-zoom" type="range"></label><button type="button" id="qr-model-torch" hidden>☼ Light</button></div>
+      <div class="qr-model-preview"><div id="qr-model-reader"></div></div><div id="qr-model-file-reader" aria-hidden="true"></div>
       <p id="qr-model-status" role="status">Point camera at QR code.</p>
       <label class="qr-model-file">📷 Camera Photo / ถ่ายรูป<input id="qr-model-capture" type="file" accept="image/*" capture="environment"></label>
       <label class="qr-model-file">QR Image / รูปภาพ<input id="qr-model-file" type="file" accept="image/*"></label>
