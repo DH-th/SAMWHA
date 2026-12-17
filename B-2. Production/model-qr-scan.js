@@ -48,6 +48,32 @@
   return false;
  }
  window.modelQRCodeFromText=useQR;
+ const search=$('model-search'),hint=$('qr-paste-hint');
+ function pasteQR(text){
+  const code=codeFromQR(text);
+  if(!code||!plants.length){
+   hint.textContent=!code?'Copy QR text, then paste below / คัดลอกข้อความ QR แล้ววางด้านล่าง':'Loading models · Retry / รอข้อมูลรุ่น';
+   hint.hidden=false;
+   search.focus();
+   return;
+  }
+  hint.hidden=true;
+  useQR(text);
+ }
+ $('qr-paste').onclick=async()=>{
+  stop();
+  const token=generation;
+  let text='';
+  try{text=await navigator.clipboard.readText();}catch{}
+  if(token===generation&&$('sheet-bg').classList.contains('open'))pasteQR(text);
+ };
+ search.addEventListener('paste',event=>{
+  const text=event.clipboardData?.getData('text/plain')||'';
+  if(!codeFromQR(text))return;
+  event.preventDefault();
+  stop();
+  pasteQR(text);
+ });
  async function open(id=''){
   stop();
   const token=generation,active=()=>token===generation;

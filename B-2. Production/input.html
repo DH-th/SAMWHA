@@ -8,7 +8,7 @@
 <title>생산 입력</title>
 <link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css"/>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;700&display=swap" rel="stylesheet">
-<script src="lang.js"></script><link rel="stylesheet" href="production-events.css?v=live-qr-6"><script src="vendor/zxing-reader.js?v=3.1.9" defer></script><script src="vendor/jsQR.js" defer></script><script src="model-qr-scan.js?v=live-qr-6" defer></script><script src="production-events-input.js?v=20261215-model-qr-shortcut" defer></script><script src="production-ng.js?v=20261210-ng-simple" defer></script>
+<script src="lang.js"></script><link rel="stylesheet" href="production-events.css?v=qr-paste-1"><script src="vendor/zxing-reader.js?v=3.1.9" defer></script><script src="vendor/jsQR.js" defer></script><script src="model-qr-scan.js?v=qr-paste-1" defer></script><script src="production-events-input.js?v=20261215-model-qr-shortcut" defer></script><script src="production-ng.js?v=20261210-ng-simple" defer></script>
 <script>
 window.LANG='EN';
 const productionTranslate=window.t;
@@ -331,7 +331,11 @@ html,body{background:var(--bg);color:var(--text);min-height:100vh;max-width:480p
       <button class="sheet-x" onclick="closeSheet()">✕</button>
     </div>
     <div class="model-search-wrap" id="model-search-wrap">
-      <button type="button" id="qr-model-open" class="qr-model-open">▣ QR Scan / สแกน QR</button>
+      <div style="display:flex;gap:6px">
+        <button type="button" id="qr-paste" class="qr-model-open">Paste QR / วาง QR</button>
+        <button type="button" id="qr-model-open" class="qr-model-open">▣ Scan / สแกน</button>
+      </div>
+      <div id="qr-paste-hint" role="status" hidden style="font-size:12px;margin-bottom:6px"></div>
       <div style="position:relative">
         <span style="position:absolute;left:11px;top:50%;transform:translateY(-50%);font-size:13px;color:var(--muted);pointer-events:none;line-height:1">🔍</span>
         <input type="search" id="model-search" data-i18n="searchAllModels" placeholder="ค้นหาโมเดลทั้งหมด..." autocomplete="off"
@@ -581,7 +585,8 @@ function openSheet(onPick=null,selectedModel=null,focusSearch=true){
   document.getElementById('model-search').value='';
   renderSheet();
   document.getElementById('sheet-bg').classList.add('open');
-  if(focusSearch)setTimeout(()=>document.getElementById('model-search').focus(),300);
+  document.getElementById('qr-paste-hint').hidden=true;
+  if(focusSearch)setTimeout(()=>{if(document.getElementById('sheet-bg').classList.contains('open')&&document.getElementById('qr-model-panel').hidden)document.getElementById('model-search').focus();},300);
 }
 function openModelQRShortcut(){openSheet(null,null,false);window.openModelQRScan?.();}
 function closeSheet(){window.stopModelQRScan?.();document.getElementById('sheet-bg').classList.remove('open');modelPickHandler=null;sheetSelectedModel=null;}
