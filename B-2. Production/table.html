@@ -260,6 +260,8 @@ tr.g-start td:last-child,tr.g-mid td:last-child,tr.g-end td:last-child{border-ri
 .col-model{min-width:100px;width:120px;text-align:left;padding:6px 8px;font-size:13px;color:var(--text);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle;cursor:pointer;}
 .col-model:hover{background:var(--surface2);}
 /* ── 라인 모달 ── */
+[data-detail]{touch-action:manipulation;}
+@media(pointer:coarse){[data-detail]{cursor:pointer!important;}}
 .lm-backdrop{position:fixed;inset:0;background:rgba(26,22,16,.45);z-index:200;display:none;}
 .lm-backdrop.on{display:block;}
 .lm-box{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:var(--surface);border-radius:20px;box-shadow:0 8px 40px rgba(13,148,136,.18);width:min(448px,94vw);max-height:80vh;display:none;flex-direction:column;overflow:hidden;z-index:201;}
@@ -712,14 +714,16 @@ function renderTabs(){
   document.getElementById('tn').className='stab'+(viewShift==='night'?' n':'');
 }
 function fetchLog(){
+  const requested=viewDate;
   fetch(`https://${TUNNEL}/api/production/log?date=${viewDate}`)
-    .then(r=>r.json()).then(j=>{records=j.records||[];renderAll();}).catch(()=>{});
+    .then(r=>r.json()).then(j=>{if(requested!==viewDate)return;records=j.records||[];renderAll();}).catch(()=>{});
   fetchScan();
 }
 function fetchScan(){
+  const requested=viewDate;
   if(!viewDate)return;
   fetch(`https://${TUNNEL}/api/production/scan-test?date=${viewDate}`)
-    .then(r=>r.json()).then(j=>{scanRecords=j.records||[];renderAll();}).catch(()=>{});
+    .then(r=>r.json()).then(j=>{if(requested!==viewDate)return;scanRecords=j.records||[];renderAll();}).catch(()=>{});
 }
 setInterval(fetchScan,30000);   // 스캔 업로드(매시 :19/:39/:59) 반영
 
@@ -730,6 +734,7 @@ let procTimerHandle=null;
 let procAutoOn=false; // 기본값 OFF — '자동 5:00' 텍스트를 누르면 On/Off 전환
 
 function setProc(p,resetTimer=true){
+  if(resetTimer&&procAutoOn)toggleProcAuto();
   viewProc=p;
   renderProc();
   renderAll();
@@ -925,15 +930,10 @@ function connect(){
     const msg=JSON.parse(e.data);
     if(msg.type==='INIT_PLANTS'){plants=msg.data;}
     else if(msg.type==='INIT_PRODUCTION'){
-      if(!viewDate){viewDate=msg.prodDate;viewShift=msg.shift;document.getElementById('date-lbl').textContent=viewDate;}
-      records=msg.data;viewDate=msg.prodDate;viewShift=msg.shift;
-      document.getElementById('date-lbl').textContent=viewDate;
-      renderTabs();renderAll();fetchScan();
-      const cur=curSlot();
-      if(cur){
-        const all=viewShift==='day'?DAY_SLOTS:NIGHT_SLOTS;
-        goSlide(all.indexOf(cur)>=6?1:0);
-      }
+      // A reconnect must refresh the selected production day.
+      if(msg.prodDate!==viewDate){fetchLog();return;}
+      records=msg.data;
+      renderAll();fetchScan();
     }
     else if(msg.type==='PRODUCTION_ADDED'){
       const i=records.findIndex(r=>r.id===msg.record.id);
@@ -1030,7 +1030,26 @@ function closeLineModal(){
   document.getElementById('lm-backdrop').classList.remove('on');
   document.getElementById('lm-box').style.display='none';
 }
-// Hover only; delegation survives the production table's periodic redraws.
+function showCellDetail(cell){
+  const {detail,line,slot}=cell.dataset;
+  if(detail==='slot')openSlotModal(line,slot);
+  else if(detail==='line')openLineModal(line);
+  else openModelTotals(line);
+}
+// Use the browser's tap gesture so scrolling does not open a detail window.
+let tapStart=null;
+vp.addEventListener('pointerdown',e=>{
+  tapStart=e.isPrimary&&e.pointerType!=='mouse'?{x:e.clientX,y:e.clientY,cell:e.target.closest('[data-detail]')}:null;
+});
+vp.addEventListener('pointercancel',()=>{tapStart=null;});
+vp.addEventListener('click',e=>{
+  const start=tapStart;
+  tapStart=null;
+  if(!start?.cell||start.cell!==e.target.closest('[data-detail]'))return;
+  if(Math.hypot(start.x-e.clientX,start.y-e.clientY)>14)return;
+  resetDetailPosition();
+  showCellDetail(start.cell);
+});
 document.addEventListener('pointerover',e=>{
   if(e.pointerType!=='mouse')return;
   const cell=e.target.closest('[data-detail]');
@@ -1038,8 +1057,7 @@ document.addEventListener('pointerover',e=>{
   clearTimeout(detailCloseTimer);clearTimeout(detailOpenTimer);
   detailOpenTimer=setTimeout(()=>{
     if(!cell.isConnected)return;
-    const {detail,line,slot}=cell.dataset;
-    if(detail==='slot')openSlotModal(line,slot);else if(detail==='line')openLineModal(line);else openModelTotals(line);
+    showCellDetail(cell);
     detailHover=true;
     document.getElementById('lm-backdrop').classList.remove('on');
     const box=document.getElementById('lm-box'),rect=cell.getBoundingClientRect();
@@ -1308,22 +1326,15 @@ function toast(m){const t=document.getElementById('toast');t.textContent=m;t.cla
 function tick(){document.getElementById('clock').textContent=new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});}
 setInterval(tick,1000);tick();
 
-function autoShiftCheck(){
-  const{date,shift}=calcDS(new Date());
-  if(shift!==viewShift||date!==viewDate){
-    viewShift=shift;viewDate=date;
-    document.getElementById('date-lbl').textContent=viewDate;
-    renderTabs();fetchLog();
-  }
-}
-
 const{date,shift}=calcDS(new Date());
 viewDate=date;viewShift=shift;
 document.getElementById('date-lbl').textContent=viewDate;
 renderTabs();renderProc();connect();updateProcBar();
+const initialSlot=curSlot();
+if(initialSlot)goSlide((viewShift==='day'?DAY_SLOTS:NIGHT_SLOTS).indexOf(initialSlot)>=6?1:0);
 window.onLangChange=()=>{renderTabs();renderAll();};
 setInterval(renderAll,60000);
-setInterval(autoShiftCheck,60000);
+
 
 /* ── 미니 캘린더 ── */
 let calYear,calMonth;
@@ -1386,7 +1397,7 @@ document.addEventListener('click',function(e){
   if(!mc||!mc.classList.contains('open'))return;
   if(!mc.contains(e.target))mc.classList.remove('open');
 });
-autoShiftCheck();
+
 </script>
 </body>
 </html>
