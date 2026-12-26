@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DO AIR · Delivery Plan</title>
+<link rel="stylesheet" href="delivery.css?v=mi2">
+<script src="delivery.js?v=mi2" defer></script>
+</head>
+<body>
+<header><a href="table.html">‹ Production</a><h1>Delivery Plan <b>DO AIR</b></h1>
+<button id="sync">↻ 최신 파일</button><button id="upload">↑ Excel 업로드</button>
+<input type="file" id="file" accept=".xlsx,.xlsm" hidden></header>
+<main>
+<div class="source"><span id="source"></span><span id="stamp"></span></div>
+<div id="notice" role="status"></div>
+<section id="preview" hidden><b>업로드 미리보기</b> · 적용 시 S2 배분을 새로 시작합니다. 엑셀 수량·색상이 바뀐 셀은 웹 입력을 대체합니다. 모델 메모는 유지됩니다.
+<button id="cancel">취소</button> <button class="solid" id="confirm">적용</button></section>
+<nav id="dates"></nav>
+<section class="metrics">
+<div>납품 계획 <small>PLAN</small><strong id="qty">—</strong></div>
+<div>완료 <small>FG</small><strong id="done">—</strong></div>
+<div>잔량 <small>LEFT</small><strong id="left">—</strong></div>
+<div>진행률 <small id="ratio"></small><progress max="100" value="0" id="bar"></progress><span id="count"></span></div>
+</section>
+<section class="board">
+<div class="toolbar"><input type="search" id="search" placeholder="모델 · 부품 코드 검색" aria-label="모델 검색">
+<select id="filter" aria-label="생산 상태"></select>
+<label><input type="checkbox" id="remaining"> 잔량만</label>
+<span>셀 상단 계획 · 하단 잔량</span></div>
+<div id="legend"></div>
+<div id="mi-summary" hidden></div>
+<div class="scroll"><table id="grid"></table></div>
+<p id="empty"></p>
+</section>
+</main>
+<dialog id="memo"><form id="memo-form">
+<div class="title"><h2 id="memo-model"></h2><button type="button" id="memo-close">×</button></div>
+<label for="memo-body">Remark · 완제품별 메모</label>
+<textarea id="memo-body" maxlength="1000" rows="5"></textarea>
+<div id="memo-error" role="alert"></div>
+<footer><button type="button" id="memo-remove">삭제</button><button class="solid" id="memo-save">저장 / Save</button></footer>
+</form></dialog>
+<dialog id="editor"><form id="form">
+<div class="title"><h2 id="model"></h2><button type="button" id="close" aria-label="Close">×</button></div>
+<div id="detail"></div><p id="parts"></p>
+<div id="original"></div>
+<div id="mi-detail"></div>
+<h3>생산 상태 / Status</h3><div id="palette"></div>
+<label for="completed">누적 완료 수량 / FG Qty</label>
+<div class="entry"><input id="completed" required type="number" min="0" step="1" inputmode="numeric"><b id="balance"></b></div>
+<div id="error" role="alert"></div>
+<footer><button type="button" id="reset">Excel 값 복원</button><button class="solid" id="save">저장 / Save</button></footer>
+</form></dialog>
+</body></html>
